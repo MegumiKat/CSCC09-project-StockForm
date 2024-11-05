@@ -2,7 +2,7 @@ import React, {useRef, useState} from "react";
 import "./Signup.css";
 import {Link, useNavigate} from 'react-router-dom';
 import axios from "axios";
-import useCanvasBackground from '../Canvas/Canvas';
+import useCanvasBackground from '../Background/Background';
 import '../PublicNoteDisplay/PublicNoteDisplay.css'
 
 function Signup(props) {

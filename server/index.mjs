@@ -4,11 +4,14 @@ import session from 'express-session';
 import {genSalt, hash, compare} from 'bcrypt';
 import validator from "validator";
 import mongoose from 'mongoose';
+import dotenv from 'dotenv';
 
-const PORT = 3000;
+dotenv.config();
+
+
 const app = express();
+const port = process.env.PORT || 5001;
 
-app.use(express.json());
 
 mongoose.connect(process.env.MONGODB_URL)
     .then(() => {
@@ -18,7 +21,7 @@ mongoose.connect(process.env.MONGODB_URL)
         console.log("Failed connection")
     });
 
-
+app.use(express.json());
 app.use(
     session({
         secret: "uvyjgolhkjguygvkuyg",
@@ -43,3 +46,6 @@ app.use(function (req, res, next) {
     next();
 });
 
+app.listen(port, () => {
+    console.log(`Server is running on http://localhost:${port}`);
+});
