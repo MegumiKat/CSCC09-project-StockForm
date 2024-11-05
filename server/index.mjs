@@ -10,6 +10,15 @@ const app = express();
 
 app.use(express.json());
 
+mongoose.connect(process.env.MONGODB_URL)
+    .then(() => {
+        console.log("Successfully connected Mongodb")
+    })
+    .catch(() => {
+        console.log("Failed connection")
+    });
+
+
 app.use(
     session({
         secret: "uvyjgolhkjguygvkuyg",
@@ -33,3 +42,4 @@ app.use(function (req, res, next) {
     console.log("HTTP request", req.method, req.url, req.body);
     next();
 });
+
