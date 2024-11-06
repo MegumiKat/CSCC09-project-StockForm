@@ -1,60 +1,66 @@
-.SignupPage {
+
+.relative-container {
+    position: relative;
+    max-width: 400px;
+    margin: 50px auto;
+    padding: 20px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    background-color: white;
+}
+
+.register-header {
+    gap: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 5rem;
+}
+
+.register-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1rem;
+}
+
+.register-textfield {
+    width: 100%;
+    margin-bottom: 1rem; /* 输入框下方间距 */
+}
+
+.verification-container {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    width: 100%;
+}
+
+.get-code-button {
+    min-width: 100px;
+    height: 56px; /* 与输入框高度一致 */
+}
+
+.register-button {
+    width: 100%;
+    margin-top: 1rem; /* 按钮上方间距 */
+}
+
+.register-divider {
+    margin: 3rem 0;
+}
+
+.register-divider::before,
+.register-divider::after {
+    border-top-style: dashed;
+}
+
+.register-social-icons {
+    gap: 1rem;
     display: flex;
     justify-content: center;
-    align-items: center;
-    height: 100vh;
 }
 
-.signup-container {
-    width: 400px;
-    padding: 20px;
-    text-align: center;
-    background-color: rgba(226, 218, 218, 0.3);
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-}
-
-#title {
-    font-family: Comic Sans MS, Comic Sans, cursive;
-    font-size: 60px;
-    margin-bottom: 20px;
-}
-
-.input-group input {
-    width: 100%;
-    padding: 23px;
-    margin: 10px 0;
-    border: 2px solid #ccc;
-    box-sizing: border-box;
-    background-color: #ccc;
-    border-radius: 12px;
-    font-size: 18px;
-
-}
-
-.input-group input::placeholder {
-    font-family: Impact, fantasy;
-    color: #6f6a6a;
-    font-size: 18px;
-}
-
-.submit-button-1 {
-    width: 55%;
-    margin-top: 20px;
-    padding: 10px;
-    background-color: black;
-    color: white;
-    border: 2px solid black;
-    border-radius: 12px;
-    cursor: pointer;
-    font-family: Courier, monospace;
-    font-size: 30px;
-}
-
-.submit-button-1:hover {
-    background-color: #333;
-}
-
-.login-link {
-    margin-top: auto;
-    color: #6f6a6a;
+.register-icon-button {
+    color: inherit; /* 保持图标按钮颜色 */
 }

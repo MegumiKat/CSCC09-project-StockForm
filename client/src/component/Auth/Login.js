@@ -1,0 +1,140 @@
+import React, {useState, useCallback} from "react";
+import "./Login.css";
+
+import Box from "@mui/material/Box";
+import Links from "@mui/material/Link";
+import Divider from "@mui/material/Divider";
+import TextField from "@mui/material/TextField";
+import IconButton from "@mui/material/IconButton";
+import Typography from "@mui/material/Typography";
+import LoadingButton from "@mui/lab/LoadingButton";
+import InputAdornment from "@mui/material/InputAdornment";
+import {useRouter} from "../routes/user-router";
+import {Iconify} from "../iconify/iconify.js";
+import axios from "axios";
+
+import {Link, useNavigate} from "react-router-dom";
+
+export function Login() {
+    const router = useRouter();
+
+    const [showPassword, setShowPassword] = useState(false);
+    const [password, setPassword] = useState("");
+
+    const [username, setUsername] = useState("");
+
+    const [loading, setLoading] = useState(false);
+
+    const handleSignIn = useCallback(async () => {
+        setLoading(true);
+        try {
+            const response = await axios.post("/api/auth/signin", {username, password});
+            if (response.status === 200) {
+                router.push("/");
+            }
+        } catch (error) {
+            console.error("Sign-in failed:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, [router, username, password]);
+
+    const renderForm = (
+        <Box className="login-form">
+            <TextField
+                fullWidth
+                name="username"
+                label="Username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                slotProps={{
+                    inputLabel: {
+                        shrink: true
+                    }
+                }}
+                className="login-textfield"
+            />
+
+            <Links variant="body2" color="inherit" className="login-forgot-password">
+                Forgot password?
+            </Links>
+
+            <TextField
+                fullWidth
+                name="password"
+                label="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                type={showPassword ? "text" : "password"}
+                slotProps={{
+                    inputLabel: {shrink: true},
+                    input: {
+                        endAdornment: (
+                            <InputAdornment position="end">
+                                <IconButton
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    edge="end"
+                                    className="login-icon-button"
+                                >
+                                    <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"}/>
+                                </IconButton>
+                            </InputAdornment>
+                        )
+                    }
+                }}
+            />
+
+            <LoadingButton
+                fullWidth
+                size="large"
+                type="submit"
+                color="inherit"
+                variant="contained"
+                onClick={handleSignIn}
+                loading={loading}
+                className="login-button"
+            >
+                Sign in
+            </LoadingButton>
+        </Box>
+    );
+
+    return (
+        <div className="relative-container">
+            <Box className="login-header">
+                <Typography variant="h5">Sign in</Typography>
+                <Typography variant="body2" color="text.secondary">
+                    Don’t have an account?
+                    <Link to="\signup" variant="subtitle2" sx={{ml: 0.5}}>
+                        Get started
+                    </Link>
+                </Typography>
+            </Box>
+
+            {renderForm}
+
+            <Divider sx={{my: 3, '&::before, &::after': {borderTopStyle: 'dashed'}}}>
+                <Typography
+                    variant="overline"
+                    sx={{color: 'text.secondary', fontWeight: 'fontWeightMedium'}}
+                >
+                    OR
+                </Typography>
+            </Divider>
+
+            <Box className="login-social-icons">
+                <IconButton color="inherit">
+                    <Iconify icon="logos:google-icon"/>
+                </IconButton>
+                <IconButton color="inherit">
+                    <Iconify icon="eva:github-fill"/>
+                </IconButton>
+                <IconButton color="inherit">
+                    <Iconify icon="ri:twitter-x-fill"/>
+                </IconButton>
+            </Box>
+        </div>
+    );
+}
+
+export default Login;

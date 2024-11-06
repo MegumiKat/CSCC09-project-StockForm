@@ -1,5 +1,5 @@
 import React from "react";
-import {inputButtonLinks, iconLinks, otherLinks} from "./credential.mjs";
+import {inputButtonLinks, iconLinks, otherLinks} from "./credential.js";
 
 const LinkDisplay = () => (
     <div>

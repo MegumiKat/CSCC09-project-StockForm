@@ -1,107 +1,191 @@
-import React, {useRef, useState} from "react";
+import React, { useState, useCallback } from "react";
 import "./Signup.css";
-import {Link, useNavigate} from 'react-router-dom';
+
+import Box from "@mui/material/Box";
+import Links from "@mui/material/Link";
+import Divider from "@mui/material/Divider";
+import TextField from "@mui/material/TextField";
+import IconButton from "@mui/material/IconButton";
+import Typography from "@mui/material/Typography";
+import LoadingButton from "@mui/lab/LoadingButton";
+import InputAdornment from "@mui/material/InputAdornment";
+import { useRouter } from "../routes/user-router";
+import { Iconify } from "../iconify/iconify.js";
 import axios from "axios";
-import useCanvasBackground from '../Background/Background';
-import '../PublicNoteDisplay/PublicNoteDisplay.css'
 
-function Signup(props) {
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
+export function Signup() {
+    const router = useRouter();
 
-    const [ConfirmPassword, setConfirm] = useState('');
-    const [message, setMessage] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [username, setUsername] = useState("");
+    const [verificationCode, setVerificationCode] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [codeLoading, setCodeLoading] = useState(false);
 
-    const [inputError, setInputError] = useState('');
-
-    const navigate = useNavigate();
-
-    // const canvasRef = useRef(null);
-    // useCanvasBackground(canvasRef);
-
-    async function handleSubmit(event) {
-        event.preventDefault();
-        setInputError(''); // Reset input errors on new submission
-        setMessage('');
-
-        if (!username) {
-            setMessage('User name cannot be empty');
-            setInputError('username');
-            return;
-        }
-
-        if (!password) {
-            setMessage('Passwords cannot be empty');
-            setInputError('password');
-            return;
-        }
-
-        if (password !== ConfirmPassword) {
-            setMessage('Passwords do not match');
-            setInputError('password');
-            return;
-        }
-
+    const handleRegister = useCallback(async () => {
+        setLoading(true);
         try {
-            const response = await axios.post("http://localhost:5000/signup", {username, password, ConfirmPassword});
-            setMessage(response.data.message);
-            if (response.data.message.includes('already')) {
-                console.log("user exist");
-                setInputError('username');
-                return;
-            } else if (response.data.message.includes('User created')) {
-                navigate('/');
+            const response = await axios.post("/api/auth/register", { username, password, verificationCode });
+            if (response.status === 200) {
+                router.push("/login"); // 注册成功后跳转到登录页面
             }
-        } catch (err) {
-            setMessage(err.response ? err.response.data.message : 'An error occurred');
+        } catch (error) {
+            console.error("Registration failed:", error);
+        } finally {
+            setLoading(false);
         }
-    }
+    }, [router, username, password, verificationCode]);
+
+    const handleGetCode = async () => {
+        setCodeLoading(true);
+        try {
+            await axios.post("/api/auth/get-code", { username });
+            console.log("Verification code sent!");
+        } catch (error) {
+            console.error("Failed to send verification code:", error);
+        } finally {
+            setCodeLoading(false);
+        }
+    };
+
+    const renderForm = (
+        <Box className="register-form">
+            <TextField
+                fullWidth
+                name="username"
+                label="Username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                slotProps={{
+                    inputLabel: { shrink: true }
+                }}
+                className="register-textfield"
+            />
+
+            <TextField
+                fullWidth
+                name="password"
+                label="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                type={showPassword ? "text" : "password"}
+                slotProps={{
+                    inputLabel: { shrink: true },
+                    input: {
+                        endAdornment: (
+                            <InputAdornment position="end">
+                                <IconButton
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    edge="end"
+                                    className="register-icon-button"
+                                >
+                                    <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"} />
+                                </IconButton>
+                            </InputAdornment>
+                        )
+                    }
+                }}
+            />
+
+            <TextField
+                fullWidth
+                name="confirmPassword"
+                label="Confirm Password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                type={showConfirmPassword ? "text" : "password"}
+                slotProps={{
+                    inputLabel: { shrink: true },
+                    input: {
+                        endAdornment: (
+                            <InputAdornment position="end">
+                                <IconButton
+                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                    edge="end"
+                                    className="register-icon-button"
+                                >
+                                    <Iconify icon={showConfirmPassword ? "solar:eye-bold" : "solar:eye-closed-bold"} />
+                                </IconButton>
+                            </InputAdornment>
+                        )
+                    }
+                }}
+            />
+
+            <Box display="flex" alignItems="center" gap={1} className="verification-container">
+                <TextField
+                    fullWidth
+                    name="verificationCode"
+                    label="Verification Code"
+                    value={verificationCode}
+                    onChange={(e) => setVerificationCode(e.target.value)}
+                    slotProps={{
+                        inputLabel: { shrink: true }
+                    }}
+                    className="register-textfield"
+                />
+                <LoadingButton
+                    onClick={handleGetCode}
+                    loading={codeLoading}
+                    variant="outlined"
+                    className="get-code-button"
+                >
+                    Get Code
+                </LoadingButton>
+            </Box>
+
+            <LoadingButton
+                fullWidth
+                size="large"
+                type="submit"
+                color="inherit"
+                variant="contained"
+                onClick={handleRegister}
+                loading={loading}
+                className="register-button"
+            >
+                Register
+            </LoadingButton>
+        </Box>
+    );
 
     return (
         <div className="relative-container">
-            <canvas
-                ref={canvasRef}
-                className="canvas-background"
-            ></canvas>
-            <div className="SignupPage">
-                <div className="signup-container">
-                    <h1 id="title">NoteWiz</h1>
-                    <form onSubmit={handleSubmit}>
-                        <div className="input-group">
-                            <input
-                                type="text"
-                                placeholder="Username"
-                                value={username}
-                                onChange={e => setUsername(e.target.value)}
-                                style={{borderColor: inputError === 'username' ? 'red' : '#ccc'}}
-                            />
-                        </div>
-                        <div className="input-group">
-                            <input
-                                type="password"
-                                placeholder="Password"
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                style={{borderColor: inputError === 'password' ? 'red' : '#ccc'}}
-                            />
-                        </div>
-                        <div className="input-group">
-                            <input
-                                type="password"
-                                placeholder="Confirm password"
-                                value={ConfirmPassword}
-                                onChange={e => setConfirm(e.target.value)}
-                                style={{borderColor: inputError === 'password' ? 'red' : '#ccc'}}
-                            />
-                        </div>
-                        <button className="submit-button-1" type="submit">Sign up</button>
-                        <p><Link to="/" className="login-link">Already have an account? Log in!</Link></p>
-                        <div style={{color: message.startsWith('User created') ? 'green' : 'red'}}>
-                            {message}
-                        </div>
-                    </form>
-                </div>
-            </div>
+            <Box className="register-header">
+                <Typography variant="h5">Register</Typography>
+                <Typography variant="body2" color="text.secondary">
+                    Already have an account?
+                    <Links variant="subtitle2" sx={{ ml: 0.5 }}>
+                        Sign in
+                    </Links>
+                </Typography>
+            </Box>
+
+            {renderForm}
+
+            <Divider sx={{ my: 3, '&::before, &::after': { borderTopStyle: 'dashed' } }}>
+                <Typography
+                    variant="overline"
+                    sx={{ color: 'text.secondary', fontWeight: 'fontWeightMedium' }}
+                >
+                    OR
+                </Typography>
+            </Divider>
+
+            <Box className="register-social-icons">
+                <IconButton color="inherit">
+                    <Iconify icon="logos:google-icon" />
+                </IconButton>
+                <IconButton color="inherit">
+                    <Iconify icon="eva:github-fill" />
+                </IconButton>
+                <IconButton color="inherit">
+                    <Iconify icon="ri:twitter-x-fill" />
+                </IconButton>
+            </Box>
         </div>
     );
 }

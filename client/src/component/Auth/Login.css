@@ -1,58 +1,55 @@
-.login-container {
+.relative-container {
+    position: relative;
+    max-width: 400px;
+    margin: 50px auto;
+    padding: 20px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    background-color: white;
+}
+
+.login-header {
+    gap: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 5rem;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1rem;
+}
+
+.login-textfield {
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+.login-forgot-password {
+    align-self: flex-end;
+    margin-top: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.login-button {
+    width: 100%;
+    margin-top: 1rem;
+}
+
+.login-divider {
+    margin: 3rem 0;
+}
+
+.login-divider::before,
+.login-divider::after {
+    border-top-style: dashed;
+}
+
+.login-social-icons {
+    gap: 1rem;
     display: flex;
     justify-content: center;
-    height: 100vh;
-    width: 400px;
-    padding: 20px;
-    text-align: center;
-    align-items: center;
-    z-index: 1;
-    background-color: rgba(226, 218, 218, 0.3);
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-}
-
-#title {
-    font-family: Comic Sans MS, Comic Sans, cursive;
-    font-size: 60px;
-    margin-bottom: 20px;
-}
-
-.input-group {
-    width: 100%;
-    padding: 23px;
-    margin: 10px 0;
-    border: 2px solid #ccc;
-    box-sizing: border-box;
-    background-color: #ccc;
-    border-radius: 12px;
-    font-size: 18px;
-
-}
-
-.input-group::placeholder {
-    font-family: Impact, fantasy;
-    color: #6f6a6a;
-    font-size: 18px;
-}
-
-.log-in {
-    width: 55%;
-    margin-top: 20px;
-    padding: 10px;
-    background-color: black;
-    color: white;
-    border: 2px solid black;
-    border-radius: 12px;
-    cursor: pointer;
-    font-family: Courier, monospace;
-    font-size: 30px;
-}
-
-.log-in:hover {
-    background-color: #333;
-}
-
-.signup-link {
-    margin-top: auto;
-    color: #6f6a6a;
 }
