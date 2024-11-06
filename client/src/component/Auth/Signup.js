@@ -12,6 +12,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import { useRouter } from "../routes/user-router";
 import { Iconify } from "../iconify/iconify.js";
 import axios from "axios";
+import {Link} from "react-router-dom";
 
 export function Signup() {
     const router = useRouter();
@@ -158,9 +159,9 @@ export function Signup() {
                 <Typography variant="h5">Register</Typography>
                 <Typography variant="body2" color="text.secondary">
                     Already have an account?
-                    <Links variant="subtitle2" sx={{ ml: 0.5 }}>
+                    <Link to={"/login"} variant="subtitle2" sx={{ ml: 0.5 }}>
                         Sign in
-                    </Links>
+                    </Link>
                 </Typography>
             </Box>
 

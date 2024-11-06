@@ -105,7 +105,7 @@ export function Login() {
                 <Typography variant="h5">Sign in</Typography>
                 <Typography variant="body2" color="text.secondary">
                     Don’t have an account?
-                    <Link to="\signup" variant="subtitle2" sx={{ml: 0.5}}>
+                    <Link to={"/signup"} variant="subtitle2" sx={{ml: 0.5}}>
                         Get started
                     </Link>
                 </Typography>
