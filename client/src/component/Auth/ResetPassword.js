@@ -13,7 +13,7 @@ import { Iconify } from "../iconify/iconify.js";
 import axios from "axios";
 import {Link} from "react-router-dom";
 
-export function Signup() {
+export function ResetPassword() {
     const router = useRouter();
 
     const [showPassword, setShowPassword] = useState(false);
@@ -25,19 +25,36 @@ export function Signup() {
     const [loading, setLoading] = useState(false);
     const [codeLoading, setCodeLoading] = useState(false);
 
+    const [errorMessage, setErrorMessage] = useState("");
+
     const handleRegister = useCallback(async () => {
         setLoading(true);
-        if(password !== confirmPassword || password === "" || confirmPassword === ""){
-            console.log("Password and confirm password do not match");
+        setErrorMessage("");
+
+        if (!email) {
+            setErrorMessage("Email is required.");
             setLoading(false);
             return;
         }
+        if (!password) {
+            setErrorMessage("Password is required.");
+            setLoading(false);
+            return;
+        }
+        if (!verificationCode) {
+            setErrorMessage("Verification code is required.");
+            setLoading(false);
+            return;
+        }
+
+
         try {
             const response = await axios.post("http://localhost:5001/api/auth/ResetPassword", { email, password, verificationCode });
             if (response.status === 200) {
-                router.push("/login"); // 注册成功后跳转到登录页面
+                router.push("/login");
             }
         } catch (error) {
+            setErrorMessage(error.response?.data?.message || "Registration failed. Please try again.");
             console.error("Registration failed:", error);
         } finally {
             setLoading(false);
@@ -46,16 +63,37 @@ export function Signup() {
 
     const handleGetCode = async () => {
         setCodeLoading(true);
+        setErrorMessage("");
+
+        if (!email) {
+            setErrorMessage("Email is required to get the verification code.");
+            setCodeLoading(false);
+            return;
+        }
+
+
         try {
             await axios.post("http://localhost:5001/api/auth/get-code", { email });
             console.log("Verification code sent!");
         } catch (error) {
+            setErrorMessage(error.response?.data?.message || "GetCode failed. Please try again.");
             console.error("Failed to send verification code:", error);
         } finally {
             setCodeLoading(false);
         }
         console.log("end");
         setCodeLoading(false);
+    };
+
+    const handleConfirmPasswordChange = (e) => {
+        const value = e.target.value;
+        setConfirmPassword(value);
+
+        if (password.trim() !== value.trim()) {
+            setErrorMessage("Password and confirm password do not match.");
+        } else {
+            setErrorMessage(""); // 清除错误消息
+        }
     };
 
     const renderForm = (
@@ -66,6 +104,8 @@ export function Signup() {
                 label="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                error={!!errorMessage && errorMessage.toLowerCase().includes("email")}
+                helperText={errorMessage.toLowerCase().includes("email") ? errorMessage : ""}
                 slotProps={{
                     inputLabel: { shrink: true }
                 }}
@@ -79,6 +119,8 @@ export function Signup() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? "text" : "password"}
+                error={!!errorMessage && errorMessage.toLowerCase().includes("password")}
+                helperText={errorMessage.toLowerCase().includes("password") ? errorMessage : ""}
                 slotProps={{
                     inputLabel: { shrink: true },
                     input: {
@@ -102,8 +144,10 @@ export function Signup() {
                 name="confirmPassword"
                 label="Confirm Password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={handleConfirmPasswordChange}
                 type={showConfirmPassword ? "text" : "password"}
+                error={!!errorMessage && errorMessage.toLowerCase().includes("confirm password")}
+                helperText={errorMessage.toLowerCase().includes("confirm password") ? errorMessage : ""}
                 slotProps={{
                     inputLabel: { shrink: true },
                     input: {
@@ -129,6 +173,8 @@ export function Signup() {
                     label="Verification Code"
                     value={verificationCode}
                     onChange={(e) => setVerificationCode(e.target.value)}
+                    error={!!errorMessage && errorMessage.toLowerCase().includes("verification code")}
+                    helperText={errorMessage.toLowerCase().includes("verification code") ? errorMessage : ""}
                     slotProps={{
                         inputLabel: { shrink: true }
                     }}
@@ -176,4 +222,4 @@ export function Signup() {
     );
 }
 
-export default Signup;
+export default ResetPassword;

@@ -25,14 +25,32 @@ export function Login() {
 
     const [loading, setLoading] = useState(false);
 
+    const [errorMessage, setErrorMessage] = useState("");
+
     const handleSignIn = useCallback(async () => {
         setLoading(true);
+        setErrorMessage("");
+
+        if (!email) {
+            setErrorMessage("Email is required");
+            setLoading(false);
+            return;
+        }
+        if (!password) {
+            setErrorMessage("Password is required");
+            setLoading(false);
+            return;
+        }
+
+
+
         try {
             const response = await axios.post("http://localhost:5001/api/auth/signin", {email, password});
             if (response.status === 200) {
                 router.push("/");
             }
         } catch (error) {
+            setErrorMessage(error.response?.data?.message || "Sign-in failed. Please try again.");
             console.error("Sign-in failed:", error);
         } finally {
             setLoading(false);
@@ -47,6 +65,8 @@ export function Login() {
                 label="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                error={!!errorMessage && errorMessage.toLowerCase().includes("email")}
+                helperText={errorMessage.toLowerCase().includes("email") ? errorMessage : ""}
                 slotProps={{
                     inputLabel: {
                         shrink: true
@@ -66,6 +86,8 @@ export function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? "text" : "password"}
+                error={!!errorMessage && errorMessage.toLowerCase().includes("password")}
+                helperText={errorMessage.toLowerCase().includes("password") ? errorMessage : ""} 
                 slotProps={{
                     inputLabel: {shrink: true},
                     input: {
