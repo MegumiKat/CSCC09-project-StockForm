@@ -55,9 +55,9 @@ export function Login() {
                 className="login-textfield"
             />
 
-            <Links variant="body2" color="inherit" className="login-forgot-password">
+            <Link to={"/ResetPassword"} variant="body2" color="inherit" className="login-forgot-password">
                 Forgot password?
-            </Links>
+            </Link>
 
             <TextField
                 fullWidth

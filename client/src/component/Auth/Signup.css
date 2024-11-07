@@ -26,7 +26,7 @@
 
 .register-textfield {
     width: 100%;
-    margin-bottom: 1rem; /* 输入框下方间距 */
+    margin-bottom: 1rem;
 }
 
 .verification-container {
@@ -38,12 +38,12 @@
 
 .get-code-button {
     min-width: 100px;
-    height: 56px; /* 与输入框高度一致 */
+    height: 56px;
 }
 
 .register-button {
     width: 100%;
-    margin-top: 1rem; /* 按钮上方间距 */
+    margin-top: 1rem;
 }
 
 .register-divider {
@@ -62,5 +62,5 @@
 }
 
 .register-icon-button {
-    color: inherit; /* 保持图标按钮颜色 */
+    color: inherit;
 }
