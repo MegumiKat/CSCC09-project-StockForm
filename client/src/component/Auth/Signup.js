@@ -21,15 +21,20 @@ export function Signup() {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [username, setUsername] = useState("");
+    const [email, setEmail] = useState("");
     const [verificationCode, setVerificationCode] = useState("");
     const [loading, setLoading] = useState(false);
     const [codeLoading, setCodeLoading] = useState(false);
 
     const handleRegister = useCallback(async () => {
         setLoading(true);
+        if(password !== confirmPassword || password !== "" || confirmPassword !== ""){
+            console.log("Password and confirm password do not match");
+            setLoading(false);
+            return;
+        }
         try {
-            const response = await axios.post("/api/auth/register", { username, password, verificationCode });
+            const response = await axios.post("http://localhost:5001/api/auth/register", { email, password, verificationCode });
             if (response.status === 200) {
                 router.push("/login"); // 注册成功后跳转到登录页面
             }
@@ -38,12 +43,13 @@ export function Signup() {
         } finally {
             setLoading(false);
         }
-    }, [router, username, password, verificationCode]);
+    }, [router, email, password, verificationCode]);
 
     const handleGetCode = async () => {
+        console.log("Get code");
         setCodeLoading(true);
         try {
-            await axios.post("/api/auth/get-code", { username });
+            await axios.post("http://localhost:5001/api/auth/get-code", { email });
             console.log("Verification code sent!");
         } catch (error) {
             console.error("Failed to send verification code:", error);
@@ -56,10 +62,10 @@ export function Signup() {
         <Box className="register-form">
             <TextField
                 fullWidth
-                name="username"
-                label="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                name="email"
+                label="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 slotProps={{
                     inputLabel: { shrink: true }
                 }}

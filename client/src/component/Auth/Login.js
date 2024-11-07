@@ -21,14 +21,14 @@ export function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [password, setPassword] = useState("");
 
-    const [username, setUsername] = useState("");
+    const [email, setEmail] = useState("");
 
     const [loading, setLoading] = useState(false);
 
     const handleSignIn = useCallback(async () => {
         setLoading(true);
         try {
-            const response = await axios.post("/api/auth/signin", {username, password});
+            const response = await axios.post("http://localhost:5001/api/auth/signin", {email, password});
             if (response.status === 200) {
                 router.push("/");
             }
@@ -37,16 +37,16 @@ export function Login() {
         } finally {
             setLoading(false);
         }
-    }, [router, username, password]);
+    }, [router, email, password]);
 
     const renderForm = (
         <Box className="login-form">
             <TextField
                 fullWidth
-                name="username"
-                label="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                name="email"
+                label="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 slotProps={{
                     inputLabel: {
                         shrink: true
