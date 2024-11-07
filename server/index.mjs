@@ -11,9 +11,11 @@ import nodemailer from 'nodemailer';
 import crypto from 'crypto';
 import validator from "validator";
 import {genSalt, hash, compare} from "bcrypt";
+import {parse, serialize} from "cookie";
 
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
+
 
 
 dotenv.config();
@@ -77,18 +79,35 @@ async function sendVerificationCode(email, code) {
         text: `Your verification code is ${code}`
     };
 
-    transporter.sendMail(mailOptions, function (error, info) {
-        if (error) {
-            console.log(error);
-        } else {
-            console.log('Email sent: ' + info.response);
-        }
-    });
+    // transporter.sendMail(mailOptions, function (error, info) {
+    //     if (error) {
+    //         console.log(error);
+    //     } else {
+    //         console.log('Email sent: ' + info.response);
+    //     }
+    // });
+
+    const sendMail = () => {
+        return new Promise((resolve, reject) => {
+            transporter.sendMail(mailOptions, function (error, info) {
+                if (error) {
+                    reject(error);
+                } else {
+                    resolve(info);
+                }
+            });
+        });
+    }
+
 
     try{
+        await sendMail();
+
          const existingEmail = await VerificationModel.findOne({email: email});
          if (!existingEmail){
              await VerificationModel.create({email: email, code: code});
+         }else {
+             await VerificationModel.updateOne({email: email}, {code: code});
          }
     }catch (error) {
         console.log("Failed to send verification code", error);
@@ -106,8 +125,10 @@ app.post("/api/auth/get-code", async (req, res) => {
     const code = crypto.randomInt(100000,999999).toString();
     try{
         await sendVerificationCode(email, code);
+        res.status(200).send("Verification code sent");
     } catch (error) {
         console.log("Failed to send verification code",error);
+        res.status(500).send("Internal error");
     }
 });
 
@@ -119,97 +140,86 @@ const checkEmail = function (req, res, next) {
     next();
 }
 
-app.post("/api/auth/register", checkEmail ,function (req, res) {
+app.post("/api/auth/register", checkEmail, async function (req, res) {
     const email = req.body.email;
     const password = req.body.password;
     const code = req.body.verificationCode;
 
-    if (!validator.isStrongPassword(password)){
-        res.status(400).send("Password is too weak");
-        return;
-    }
-
-    if (!validator.isNumeric(code) || code.length !== 6){
+    if (!validator.isNumeric(code) || code.length !== 6) {
         res.status(400).send("Invalid verification code");
         return;
     }
 
-    VerificationModel.findOne({email: email, code: code}, function (err, result) {
-        if (err) {
-            res.status(500).send("Internal error");
-            return;
-        }
-
-        if (!result){
+    try {
+        // Using await with findOne, and removing the callback
+        const verification = await VerificationModel.findOne({ email: email, code: code });
+        if (!verification) {
             res.status(400).send("Invalid verification code");
             return;
         }
 
-        result.deleteOne();
+        // Delete the verification code once it is verified
+        await verification.deleteOne();
 
-        UserModel.findOne({email: email}, function (err, result) {
-           if (err){
-               res.status(500).send("Internal error");
-           }
+        // Check if the user already exists
+        const existingUser = await UserModel.findOne({ email: email });
+        if (existingUser) {
+            res.status(400).send("Email already registered");
+            return;
+        }
 
-           if (result){
-               res.status(400).send("Email already registered");
-           }
+        // Generate a salt and hash the password
+        const salt = await genSalt(10);
+        const hashedPassword = await hash(password, salt);
 
-           genSalt(10, function (err, salt) {
-               if (err){
-                   res.status(500).send("Internal error");
-               }
-               hash(password, salt, function (err, hash) {
-                   if (err){
-                       res.status(500).send("Internal error");
-                   }
-
-                   UserModel.create({email: email, password: hash}, function (err, result) {
-                       if (err){
-                           res.status(500).send("Internal error");
-                       }
-                       res.status(200).send("User created");
-                   });
-               });
-           });
-
-        });
-
-    });
+        // Create a new user
+        await UserModel.create({ email: email, password: hashedPassword });
+        res.status(200).send("User created");
+    } catch (error) {
+        console.log("Internal error:", error);
+        res.status(500).send("Internal error");
+    }
 });
 
-app.post("/api/auth/signin", checkEmail, function (req, res) {
-   const email = req.body.email;
-   const password = req.body.password;
-   UserModel.findOne({email: email}, function (err, result) {
-      if (err){
-          res.status(500).send("Internal error");
-      }
-      if (!result){
-          res.status(400).send("Email not registered");
-      }
 
-        compare(password, result.password, function (err, same) {
-            if (err){
-                res.status(500).send("Internal error");
-            }
-            if (!same){
-                res.status(400).send("Incorrect password");
-            }
-            req.session.email = email;
-            res.setHeader(
-                "Set-Cookie",
-                serialize("email", email, {
-                    path: "/",
-                    maxAge: 60 * 60 * 24 * 7,
-                    httpOnly: false,
-                    secure: true,
-                    sameSite: "strict",})
-            )
-        });
-   });
+app.post("/api/auth/signin", checkEmail, async function (req, res) {
+    const email = req.body.email;
+    const password = req.body.password;
+
+    try {
+        // Use await with findOne and remove the callback
+        const user = await UserModel.findOne({ email: email });
+        if (!user) {
+            res.status(400).send("Email not registered");
+            return;
+        }
+
+        // Use await with bcrypt's compare to handle it asynchronously
+        const isMatch = await compare(password, user.password);
+        if (!isMatch) {
+            res.status(400).send("Incorrect password");
+            return;
+        }
+
+        // Set session and cookie if authentication is successful
+        req.session.email = email;
+        res.setHeader(
+            "Set-Cookie",
+            serialize("email", email, {
+                path: "/",
+                maxAge: 60 * 60 * 24 * 7,
+                httpOnly: false,
+                secure: true,
+                sameSite: "strict",
+            })
+        );
+        res.status(200).send("Signin successful");
+    } catch (error) {
+        console.log("Internal error:", error);
+        res.status(500).send("Internal error");
+    }
 });
+
 
 // const privateKey = readFileSync( 'server.key' );
 // const certificate = readFileSync( 'server.crt' );
@@ -223,6 +233,7 @@ app.post("/api/auth/signin", checkEmail, function (req, res) {
 //     else console.log("HTTPS server on https://localhost:%s", PORT);
 // });
 
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+export const server = createServer(app).listen(PORT, function (err) {
+    if (err) console.log(err);
+    else console.log("HTTP server on http://localhost:%s", PORT);
 });

@@ -28,7 +28,7 @@ export function Signup() {
 
     const handleRegister = useCallback(async () => {
         setLoading(true);
-        if(password !== confirmPassword || password !== "" || confirmPassword !== ""){
+        if(password !== confirmPassword || password === "" || confirmPassword === ""){
             console.log("Password and confirm password do not match");
             setLoading(false);
             return;
@@ -46,7 +46,6 @@ export function Signup() {
     }, [router, email, password, verificationCode]);
 
     const handleGetCode = async () => {
-        console.log("Get code");
         setCodeLoading(true);
         try {
             await axios.post("http://localhost:5001/api/auth/get-code", { email });
@@ -56,6 +55,8 @@ export function Signup() {
         } finally {
             setCodeLoading(false);
         }
+        console.log("end");
+        setCodeLoading(false);
     };
 
     const renderForm = (
