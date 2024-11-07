@@ -5,13 +5,16 @@ import {genSalt, hash, compare} from 'bcrypt';
 import validator from "validator";
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import oauth from './routes/oauth.mjs';
+import request from './routes/request.mjs';
+import cors from 'cors';
 
 dotenv.config();
 
 
 const app = express();
 const port = process.env.PORT || 5001;
-
+app.use(cors({ origin: 'http://localhost:3000' }));
 
 mongoose.connect(process.env.MONGODB_URL)
     .then(() => {
@@ -34,6 +37,9 @@ app.use(
         },
     })
 );
+
+app.use(`/oauth`, oauth);
+app.use(`/request`, request);
 
 app.use(function (req, res, next) {
     req.username = req.session.username? req.session.username : null;
