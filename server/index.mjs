@@ -12,17 +12,24 @@ import crypto from 'crypto';
 import validator from "validator";
 import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
+import finnhub from 'finnhub';
+import expressWs from 'express-ws';
+import WebSocket from 'ws';
+import yahooFinance from 'yahoo-finance2';
 
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 
-
-
 dotenv.config();
 
-
 const app = express();
+expressWs(app);
 const PORT = process.env.PORT || 5001;
+const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
+finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
+const finnHubClient = new finnhub.DefaultApi();
+const finnHubSocket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
+
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -232,6 +239,106 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 //     if (err) console.log(err);
 //     else console.log("HTTPS server on https://localhost:%s", PORT);
 // });
+
+// STOCK API
+
+// GET /api/stock/quote?symbol=XXX
+app.get('/api/stock/quote', (req, res) => {
+    const { symbol } = req.query;
+
+    if (!symbol) {
+        return res.status(400).json({ error: 'Symbol parameter is required' });
+    }
+
+    finnHubClient.quote(symbol, (error, data, response) => {
+        if (error) {
+            return res.status(500).json({ error: 'Failed to retrieve data' });
+        }
+        res.status(200).json(data);
+    });
+});
+
+// GET /api/stock/companyProfile2?symbol=XXX
+app.get('/api/stock/companyProfile2', (req, res) => {
+    const { symbol } = req.query;
+
+    if (!symbol) {
+        return res.status(400).json({ error: 'Symbol parameter is required' });
+    }
+
+    finnHubClient.companyProfile2({ symbol }, (error, data, response) => {
+        if (error) {
+            return res.status(500).json({ error: 'Failed to retrieve data' });
+        }
+        res.status(200).json(data);
+    });
+});
+
+// GET /api/stock/companyNews?symbol=XXX&from=YYYY-MM-DD&to=YYYY-MM-DD
+app.get('/api/stock/companyNews', (req, res) => {
+   const { symbol, from, to } = req.query;
+   if (!symbol) {
+       return res.status(400).json({ error: 'Symbol parameter is required' });
+   }
+    if (!from || !to) {
+         return res.status(400).json({ error: 'From and to parameters are required' });
+    }
+
+    finnHubClient.companyNews(symbol, from, to, (error, data, response) => {
+        if (error) {
+            return res.status(500).json({ error: 'Failed to retrieve data' });
+        }
+        res.status(200).json(data);
+    });
+});
+
+// GET /api/stock/earnings?symbol=XXX  Get company historical quarterly earnings surprise going back to 2000.
+app.get('/api/stock/earnings', (req, res) => {
+    const { symbol } = req.query;
+    if (!symbol) {
+        return res.status(400).json({ error: 'Symbol parameter is required' });
+    }
+
+    finnHubClient.companyEarnings(symbol, { limit: 5 }, (error, data, response) => {
+        if (error) {
+            return res.status(500).json({ error: 'Failed to retrieve data' });
+        }
+        res.status(200).json(data);
+    });
+});
+
+// GET /api/stock/news?category=XXX
+app.get('/api/stock/news', (req, res) => {
+    finnHubClient.marketNews("general",{}, (error, data, response) => {
+        if (error) {
+            return res.status(500).json({ error: 'Failed to retrieve data' });
+        }
+        res.status(200).json(data);
+    });
+});
+
+// GET /api/stock/recommendation?symbol=XXX
+app.get('/api/stock/recommendation', (req, res) => {
+    const { symbol } = req.query;
+    if (!symbol) {
+        return res.status(400).json({ error: 'Symbol parameter is required' });
+    }
+
+    finnHubClient.recommendationTrends(symbol, (error, data, response) => {
+        if (error) {
+            return res.status(500).json({ error: 'Failed to retrieve data' });
+        }
+        res.status(200).json(data);
+    });
+});
+
+// async function getHistoricalData(symbol) {
+//     const result = await yahooFinance.historical(symbol, { period1: '2024-11-01', period2: '2024-11-07' });
+//     console.log(result);
+// }
+//
+// getHistoricalData('AAPL');  // Fetches historical data for Apple (AAPL)
+
 
 export const server = createServer(app).listen(PORT, function (err) {
     if (err) console.log(err);
