@@ -3,7 +3,8 @@
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     padding: 16px;
-    width: 200px;
+    width: 380px;
+    height: auto;
     background-color: #fff;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     cursor: pointer;
@@ -26,7 +27,7 @@
 
 .card-chart {
     margin-top: 12px;
-    height: 60px;
+    height: 180px;
     background-color: #f0f0f0;
     display: flex;
     align-items: center;

@@ -1,5 +1,6 @@
 import React from 'react';
 import './Card.css';
+import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
 
 function Card({stock}) {
     const {stockCode, stockCompanyName, chartData} = stock;
@@ -13,7 +14,8 @@ function Card({stock}) {
             </div>
 
             <div className="card-chart">
-                <img src={chartData} alt={`${1} chart`}/>
+                {/*<img src={chartData} alt={`${1} chart`}/>*/}
+                < StockAreaChart symbol={stockCode} />
             </div>
 
         </div>

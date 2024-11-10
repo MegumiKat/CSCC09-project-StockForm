@@ -86,14 +86,6 @@ async function sendVerificationCode(email, code) {
         text: `Your verification code is ${code}`
     };
 
-    // transporter.sendMail(mailOptions, function (error, info) {
-    //     if (error) {
-    //         console.log(error);
-    //     } else {
-    //         console.log('Email sent: ' + info.response);
-    //     }
-    // });
-
     const sendMail = () => {
         return new Promise((resolve, reject) => {
             transporter.sendMail(mailOptions, function (error, info) {
@@ -105,7 +97,6 @@ async function sendVerificationCode(email, code) {
             });
         });
     }
-
 
     try{
         await sendMail();
@@ -182,6 +173,45 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
         // Create a new user
         await UserModel.create({ email: email, password: hashedPassword });
         res.status(200).send("User created");
+    } catch (error) {
+        console.log("Internal error:", error);
+        res.status(500).send("Internal error");
+    }
+});
+
+app.post("/api/auth/ResetPassword", checkEmail, async function (req, res) {
+    const email = req.body.email;
+    const password = req.body.password;
+    const code = req.body.verificationCode;
+
+    if (!validator.isNumeric(code) || code.length !== 6) {
+        res.status(400).send("Invalid verification code");
+        return;
+    }
+
+    try {
+        // Using await with findOne, and removing the callback
+        const verification = await VerificationModel.findOne({ email: email, code: code });
+        if (!verification) {
+            res.status(400).send("Invalid verification code");
+            return;
+        }
+
+        // Delete the verification code once it is verified
+        await verification.deleteOne();
+
+        // Check if the user already exists
+        const existingUser = await UserModel.findOne({ email: email });
+        if (existingUser) {
+            // Generate a salt and hash the password
+            const salt = await genSalt(10);
+            const hashedPassword = await hash(password, salt);
+
+            // Create a new user
+            await UserModel.updateOne({ email: email, password: hashedPassword });
+            res.status(200).send("Password updated");
+        }
+        res.status(400).send("Email not registered");
     } catch (error) {
         console.log("Internal error:", error);
         res.status(500).send("Internal error");
