@@ -19,6 +19,7 @@ import yahooFinance from 'yahoo-finance2';
 
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
+import Stock from './Model/Stock.mjs';
 
 dotenv.config();
 
@@ -332,12 +333,69 @@ app.get('/api/stock/recommendation', (req, res) => {
     });
 });
 
+
+app.post('/getStocks', async (req, res) => {
+    try {
+        const stocks = await Stock.find();
+        return res.status(200).json({ data: stocks });
+    } catch (error) {
+        console.error('Error fetching stocks:', error);
+        res.status(500).send('Error fetching stocks');
+    }
+});
+
 // async function getHistoricalData(symbol) {
 //     const result = await yahooFinance.historical(symbol, { period1: '2024-11-01', period2: '2024-11-07' });
 //     console.log(result);
 // }
 //
 // getHistoricalData('AAPL');  // Fetches historical data for Apple (AAPL)
+
+
+
+// const companySymbols = [
+//     'GOOGL', 'AMZN', 'MSFT', 'TSLA', 'FB', 'NVDA', 'V', 'JPM', 'JNJ',
+//     'WMT', 'PG', 'DIS', 'MA', 'HD', 'VZ', 'UNH', 'PYPL', 'NFLX', 'ADBE'
+// ];
+//
+// async function fetchAndSaveCompanies() {
+//     console.log("start...");
+//     for (const symbol of companySymbols) {
+//         try {
+//             await new Promise((resolve, reject) => {
+//                 finnHubClient.companyProfile2({ symbol }, async (error, data) => {
+//                     if (error) {
+//                         console.error(`拿不到数据: ${symbol}`, error);
+//                         return reject(error);
+//                     }
+//
+//                     console.log(`拿到了: ${data.name}`);
+//                     const company = new Stock({
+//                         stockCode: data.ticker,
+//                         stockCompanyName: data.name,
+//                         stockCompanyLogo: data.logo
+//                     });
+//
+//                     try {
+//                         await company.save();
+//                         console.log(`保存了: ${data.name}`);
+//                     } catch (dbError) {
+//                         console.error(‘没保存: ${data.name}`, dbError);
+//                     }
+//
+//                     resolve();
+//                 });
+//             });
+//         } catch (error) {
+//             console.error(`${symbol}错误`, error);
+//         }
+//     }
+//
+//     console.log('所有保存');
+//     mongoose.connection.close();
+// }
+//
+// fetchAndSaveCompanies();
 
 
 export const server = createServer(app).listen(PORT, function (err) {

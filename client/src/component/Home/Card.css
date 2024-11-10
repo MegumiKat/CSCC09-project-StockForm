@@ -1,0 +1,37 @@
+
+.card-container {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 16px;
+    width: 200px;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.card-container:hover {
+    transform: translateY(-4px);
+}
+
+.card-header h2 {
+    font-size: 18px;
+    margin: 0;
+}
+
+.card-header p {
+    font-size: 14px;
+    color: #555;
+}
+
+.card-chart {
+    margin-top: 12px;
+    height: 60px;
+    background-color: #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+}
+
+
