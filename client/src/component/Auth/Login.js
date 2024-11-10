@@ -15,7 +15,7 @@ import axios from "axios";
 
 import {Link, useNavigate} from "react-router-dom";
 
-export function Login() {
+export function Login({ setIsAuthenticated }) {
     const router = useRouter();
 
     const [showPassword, setShowPassword] = useState(false);
@@ -48,6 +48,7 @@ export function Login() {
             const response = await axios.post("http://localhost:5001/api/auth/signin", {email, password});
             if (response.status === 200) {
                 router.push("/");
+                setIsAuthenticated(true);
             }
         } catch (error) {
             setErrorMessage(error.response?.data?.message || "Sign-in failed. Please try again.");

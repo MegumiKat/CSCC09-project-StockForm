@@ -14,7 +14,7 @@ import { Iconify } from "../iconify/iconify.js";
 import axios from "axios";
 import {Link} from "react-router-dom";
 
-export function Signup() {
+export function Signup({ setIsAuthenticated }) {
     const router = useRouter();
 
     const [showPassword, setShowPassword] = useState(false);
@@ -56,7 +56,8 @@ export function Signup() {
         try {
             const response = await axios.post("http://localhost:5001/api/auth/register", { email, password, verificationCode });
             if (response.status === 200) {
-                router.push("/login");
+                router.push("/");
+                setIsAuthenticated(true);
             }
         } catch (error) {
             setErrorMessage(error.response?.data?.message || "Registration failed. Please try again.");
