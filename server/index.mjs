@@ -14,21 +14,21 @@ import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
 import expressWs from 'express-ws';
-import WebSocket from 'ws';
 import yahooFinance from 'yahoo-finance2';
-
+import WebSocket from 'ws';
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 
 dotenv.config();
 
-const app = express();
-expressWs(app);
+const { app } = expressWs(express());
 const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
 finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
-const finnHubSocket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
+
+const socket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
+
 
 
 const transporter = nodemailer.createTransport({
@@ -365,6 +365,8 @@ app.get('/api/stocks/:symbol/monthly', async (req, res) => {
         res.status(500).json({ error: 'Failed to fetch stock data' });
     }
 });
+
+// websocket stock trend
 
 
 export const server = createServer(app).listen(PORT, function (err) {
