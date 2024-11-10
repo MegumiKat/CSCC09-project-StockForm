@@ -1,0 +1,25 @@
+.current-assets-container {
+    padding: 20px;
+    background-color: #f1f2f6;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .current-assets-container h2 {
+    color: #1e272e;
+    margin-bottom: 20px;
+  }
+  
+  .asset-item {
+    margin-bottom: 10px;
+  }
+  
+  .asset-label {
+    font-weight: bold;
+    color: #1e272e;
+  }
+  
+  .asset-value {
+    margin-left: 10px;
+    color: #0fbcf9;
+  }
