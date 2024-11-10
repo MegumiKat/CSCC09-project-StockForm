@@ -4,10 +4,8 @@ FROM --platform=linux/amd64 node:lts-slim as build
 RUN mkdir -p /app
 WORKDIR /app
 
-
-COPY ./backend /app
-COPY ./.env /app
-
+COPY ./server /app
+COPY ./server/.env /app/.env
 
 RUN npm install
 
