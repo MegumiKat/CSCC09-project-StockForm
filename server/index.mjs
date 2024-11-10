@@ -23,8 +23,7 @@ import Stock from './Model/Stock.mjs';
 
 dotenv.config();
 
-const app = express();
-expressWs(app);
+const { app } = expressWs(express());
 const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
 finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
@@ -397,6 +396,41 @@ app.post('/getStocks', async (req, res) => {
 //
 // fetchAndSaveCompanies();
 
+// Define an endpoint to get monthly stock data
+app.get('/api/stocks/:symbol/monthly', async (req, res) => {
+    const { symbol } = req.params;
+
+    try {
+        const now = new Date();
+        const oneMonthAgo = new Date();
+        oneMonthAgo.setMonth(now.getMonth() - 1); // One month before today
+
+        // Fetch one month of daily stock data
+        const options = {
+            period1: oneMonthAgo.toISOString().split('T')[0],
+            period2: now.toISOString().split('T')[0],
+            interval: '1d',  // Daily data points
+        };
+
+        const result = await yahooFinance.chart(symbol, options);
+
+        // Return only the data needed for the frontend
+        const formattedData = result.quotes.map(quote => ({
+            date: quote.date,
+            open: quote.open,
+            high: quote.high,
+            low: quote.low,
+            close: quote.close,
+            volume: quote.volume,
+        }));
+        res.json({ quotes: formattedData });
+    } catch (error) {
+        console.error('Error fetching stock data:', error);
+        res.status(500).json({ error: 'Failed to fetch stock data' });
+    }
+});
+
+// websocket stock trend
 
 export const server = createServer(app).listen(PORT, function (err) {
     if (err) console.log(err);
