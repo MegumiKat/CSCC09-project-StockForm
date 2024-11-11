@@ -54,7 +54,7 @@ export function Signup({ setIsAuthenticated }) {
         }
 
         try {
-            const response = await axios.post("http://localhost:5001/api/auth/register", { email, password, verificationCode });
+            const response = await axios.post("http://backend:5001/api/auth/register", { email, password, verificationCode });
             if (response.status === 200) {
                 router.push("/");
                 setIsAuthenticated(true);
@@ -83,7 +83,7 @@ export function Signup({ setIsAuthenticated }) {
 
 
         try {
-            await axios.post("http://localhost:5001/api/auth/get-code", { email });
+            await axios.post("http://backend:5001/api/auth/get-code", { email });
             console.log("Verification code sent!");
         } catch (error) {
             setErrorMessage(error.response?.data?.message || "GetCode failed. Please try again.");

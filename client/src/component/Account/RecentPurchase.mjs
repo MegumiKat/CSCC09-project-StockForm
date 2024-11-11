@@ -10,7 +10,7 @@ const RecentPurchases = () => {
     const [error, setError] = useState('');
 
     // CHANGE
-    const API_BASE_URL = 'http://localhost:5000/api';
+    const API_BASE_URL = 'http://backend:5000/api';
 
     useEffect(() => {
         fetchPurchases();

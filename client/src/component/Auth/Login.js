@@ -45,7 +45,7 @@ export function Login({ setIsAuthenticated }) {
 
 
         try {
-            const response = await axios.post("http://localhost:5001/api/auth/signin", {email, password});
+            const response = await axios.post("http://backend:5001/api/auth/signin", {email, password});
             if (response.status === 200) {
                 router.push("/");
                 setIsAuthenticated(true);

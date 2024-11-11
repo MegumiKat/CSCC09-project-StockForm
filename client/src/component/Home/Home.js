@@ -11,7 +11,7 @@ function Home() {
     useEffect(() => {
         async function fetchStocks() {
             try {
-                const response = await axios.post('http://localhost:5001/getStocks', { withCredentials: true });
+                const response = await axios.post('http://backend:5001/getStocks', { withCredentials: true });
                 console.log("Fetched stocks:", response.data.data);
                 setStocks(response.data.data);
             } catch (error) {

@@ -12,7 +12,7 @@ const UserProfile = () => {
     const [editing, setEditing] = useState(false);
     const [formData, setFormData] = useState({ name: '', email: '' });
 
-    const API_BASE_URL = 'http://localhost:5000/api'; 
+    const API_BASE_URL = 'http://backend:5000/api';
 
     const mockUser = {
         name: 'Ryan Zhang',

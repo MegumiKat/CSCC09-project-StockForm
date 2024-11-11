@@ -7,7 +7,7 @@ const StockQuoteCard = ({ symbol }) => {
     const [isUp, setIsUp] = useState(true);
 
     useEffect(() => {
-        const ws = new WebSocket('ws://localhost:5001/realtime');
+        const ws = new WebSocket('ws://backend:5001/realtime');
 
         ws.onopen = () => {
             console.log('WebSocket connected');
