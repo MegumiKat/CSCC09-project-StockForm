@@ -40,7 +40,10 @@ const transporter = nodemailer.createTransport({
 });
 
 
-app.use(cors());
+app.use(cors({
+    origin: '*',
+    optionsSuccessStatus: 200
+}));
 
 mongoose.connect(process.env.MONGODB_URL)
     .then(() => {
