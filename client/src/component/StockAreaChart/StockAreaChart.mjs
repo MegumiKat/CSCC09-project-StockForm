@@ -6,7 +6,7 @@ import 'chart.js/auto';
 const StockAreaChart = ({ symbol }) => {
     const [chartData, setChartData] = useState(null);
     const [error, setError] = useState(null);
-    const API_BASE_URL = 'http://backend:5001/api';
+    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
     useEffect(() => {
         const fetchData = async () => {
             try {

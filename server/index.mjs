@@ -366,7 +366,7 @@ app.get('/api/stock/recommendation', (req, res) => {
 });
 
 
-app.post('/getStocks', async (req, res) => {
+app.post('/api/getStocks', async (req, res) => {
     try {
         const stocks = await Stock.find();
         return res.status(200).json({ data: stocks });

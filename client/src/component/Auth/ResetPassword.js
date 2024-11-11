@@ -25,7 +25,7 @@ export function ResetPassword() {
     const [loading, setLoading] = useState(false);
     const [codeLoading, setCodeLoading] = useState(false);
 
-    const API_BASE_URL = 'http://backend:5001/api';
+    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     const [errorMessage, setErrorMessage] = useState("");
 

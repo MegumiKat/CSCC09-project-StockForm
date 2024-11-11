@@ -16,7 +16,7 @@ import {Link} from "react-router-dom";
 
 export function Signup({ setIsAuthenticated }) {
     const router = useRouter();
-    const API_BASE_URL = 'http://backend:5001/api';
+    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [password, setPassword] = useState("");

@@ -7,7 +7,7 @@ import './Home.css';
 
 function Home() {
     const [stocks, setStocks] = useState([]);
-    const API_BASE_URL = 'http://backend:5001/api';
+    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
     useEffect(() => {
         async function fetchStocks() {
             try {
