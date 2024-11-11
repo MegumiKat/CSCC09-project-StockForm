@@ -11,7 +11,7 @@ const Favourites = () => {
   const [error, setError] = useState('');
 
   // CHANGE IT!!!!!
-  const API_BASE_URL = 'http://backend:5000/api';
+  const API_BASE_URL = 'http://backend:5001/api';
 
   const predefinedFavourites = [
     { id: '1', name: 'Apple', description: 'Apple stock' },

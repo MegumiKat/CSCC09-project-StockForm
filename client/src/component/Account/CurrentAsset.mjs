@@ -10,7 +10,7 @@ const CurrentAssets = () => {
     const [formData, setFormData] = useState({ bankBalance: '', investments: '' });
 
     // CHANGE IT!!!
-    const API_BASE_URL = 'http://backend:5000/api';
+    const API_BASE_URL = 'http://backend:5001/api';
 
     useEffect(() => {
         fetchAssets();

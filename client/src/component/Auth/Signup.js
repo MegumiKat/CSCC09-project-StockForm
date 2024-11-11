@@ -16,7 +16,7 @@ import {Link} from "react-router-dom";
 
 export function Signup({ setIsAuthenticated }) {
     const router = useRouter();
-
+    const API_BASE_URL = 'http://backend:5001/api';
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [password, setPassword] = useState("");
@@ -54,7 +54,7 @@ export function Signup({ setIsAuthenticated }) {
         }
 
         try {
-            const response = await axios.post("http://backend:5001/api/auth/register", { email, password, verificationCode });
+            const response = await axios.post(`${API_BASE_URL}/auth/register`, { email, password, verificationCode });
             if (response.status === 200) {
                 router.push("/");
                 setIsAuthenticated(true);
@@ -83,7 +83,7 @@ export function Signup({ setIsAuthenticated }) {
 
 
         try {
-            await axios.post("http://backend:5001/api/auth/get-code", { email });
+            await axios.post(`${API_BASE_URL}/api/auth/get-code`, { email });
             console.log("Verification code sent!");
         } catch (error) {
             setErrorMessage(error.response?.data?.message || "GetCode failed. Please try again.");

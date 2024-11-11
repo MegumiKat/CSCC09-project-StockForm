@@ -6,11 +6,11 @@ import 'chart.js/auto';
 const StockAreaChart = ({ symbol }) => {
     const [chartData, setChartData] = useState(null);
     const [error, setError] = useState(null);
-
+    const API_BASE_URL = 'http://backend:5001/api';
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await axios.get(`http://backend:5001/api/stocks/${symbol}/monthly`);
+                const response = await axios.get(`${API_BASE_URL}/stocks/${symbol}/monthly`);
                 const data = response.data;
 
                 const dates = data.quotes.map(quote => {

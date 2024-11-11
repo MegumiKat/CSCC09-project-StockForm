@@ -25,6 +25,8 @@ export function ResetPassword() {
     const [loading, setLoading] = useState(false);
     const [codeLoading, setCodeLoading] = useState(false);
 
+    const API_BASE_URL = 'http://backend:5001/api';
+
     const [errorMessage, setErrorMessage] = useState("");
 
     const handleRegister = useCallback(async () => {

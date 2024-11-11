@@ -18,6 +18,8 @@ import {Link, useNavigate} from "react-router-dom";
 export function Login({ setIsAuthenticated }) {
     const router = useRouter();
 
+    const API_BASE_URL = 'http://backend:5001/api';
+
     const [showPassword, setShowPassword] = useState(false);
     const [password, setPassword] = useState("");
 
@@ -45,7 +47,7 @@ export function Login({ setIsAuthenticated }) {
 
 
         try {
-            const response = await axios.post("http://backend:5001/api/auth/signin", {email, password});
+            const response = await axios.post(`${API_BASE_URL}/auth/signin`, {email, password});
             if (response.status === 200) {
                 router.push("/");
                 setIsAuthenticated(true);
