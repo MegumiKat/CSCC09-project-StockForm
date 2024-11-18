@@ -51,7 +51,7 @@ export function ResetPassword() {
 
 
         try {
-            const response = await axios.post("http://backend:5001/api/auth/ResetPassword", { email, password, verificationCode });
+            const response = await axios.post(`${API_BASE_URL}/auth/ResetPassword`, { email, password, verificationCode });
             if (response.status === 200) {
                 router.push("/login");
             }
@@ -75,7 +75,7 @@ export function ResetPassword() {
 
 
         try {
-            await axios.post("http://backend:5001/api/auth/get-code", { email });
+            await axios.post(`${API_BASE_URL}/auth/get-code`, { email });
             console.log("Verification code sent!");
         } catch (error) {
             setErrorMessage(error.response?.data?.message || "GetCode failed. Please try again.");

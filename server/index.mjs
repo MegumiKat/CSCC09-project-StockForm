@@ -118,12 +118,14 @@ async function sendVerificationCode(email, code) {
 
 app.post("/api/auth/get-code", async (req, res) => {
     const email = req.body.email;
+    console.log("Email:", email);
     if (!validator.isEmail(email)) {
         res.status(400).send("Invalid email");
         return;
     }
 
     const code = crypto.randomInt(100000,999999).toString();
+    console.log("Verification code:", code);
     try{
         await sendVerificationCode(email, code);
         res.status(200).send("Verification code sent");
@@ -225,6 +227,7 @@ app.post("/api/auth/ResetPassword", checkEmail, async function (req, res) {
 app.post("/api/auth/signin", checkEmail, async function (req, res) {
     const email = req.body.email;
     const password = req.body.password;
+    console.log("Email:", email);
 
     try {
         // Use await with findOne and remove the callback
