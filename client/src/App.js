@@ -19,36 +19,36 @@ function App() {
         sessionStorage.setItem('isAuthenticated', JSON.stringify(isAuthenticated));
     }, [isAuthenticated]);
 
-    // return (
-    //     <div>
-    //       <StockTrade />
-    //     </div>
-    //   );
-
     return (
-        <Router>
-            <div className="App">
-                {isAuthenticated ? (
-                    <>
-                        <Sidebar/>
-                        <div className="content">
-                            <Routes>
-                                <Route path="/favourites" element={<Favourites/>}/>
-                                <Route path="/account/*" element={<Account/>}/>
-                                <Route path="/" element={<Home/>}/>
-                            </Routes>
-                        </div>
-                    </>
-                ) : (
-                    <Routes>
-                        <Route path="/signup" element={<Signup setIsAuthenticated={setIsAuthenticated}/>}/>
-                        <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated}/>}/>
-                        <Route path="*" element={<Navigate to="/login"/>}/>
-                    </Routes>
-                )}
-            </div>
-        </Router>
-    );
+        <div>
+          <StockTrade symbol={"GOOG"}/>
+        </div>
+      );
+
+    // return (
+    //     <Router>
+    //         <div className="App">
+    //             {isAuthenticated ? (
+    //                 <>
+    //                     <Sidebar/>
+    //                     <div className="content">
+    //                         <Routes>
+    //                             <Route path="/favourites" element={<Favourites/>}/>
+    //                             <Route path="/account/*" element={<Account/>}/>
+    //                             <Route path="/" element={<Home/>}/>
+    //                         </Routes>
+    //                     </div>
+    //                 </>
+    //             ) : (
+    //                 <Routes>
+    //                     <Route path="/signup" element={<Signup setIsAuthenticated={setIsAuthenticated}/>}/>
+    //                     <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated}/>}/>
+    //                     <Route path="*" element={<Navigate to="/login"/>}/>
+    //                 </Routes>
+    //             )}
+    //         </div>
+    //     </Router>
+    // );
 }
 
 export default App;

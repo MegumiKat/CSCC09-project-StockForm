@@ -1,0 +1,36 @@
+/* StockTrade.css */
+.stock-trade {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 16px;
+    max-width: 400px;
+    margin: 16px auto;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    background-color: #f9f9f9;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stock-trade:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+}
+
+.stock-trade h2 {
+    margin: 0 0 12px;
+    font-size: 1.5em;
+    color: #333;
+}
+
+.stock-trade p {
+    margin: 8px 0;
+    font-size: 1.2em;
+    color: #4caf50;
+}
+
+.stock-trade .error {
+    font-size: 1.2em;
+    color: #e53935;
+    font-weight: bold;
+}

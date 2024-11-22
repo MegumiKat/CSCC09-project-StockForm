@@ -455,59 +455,101 @@ app.get('/api/stocks/:symbol/monthly', async (req, res) => {
 });
 
 // websocket stock trend
+// Create a map to track client subscriptions
+const subscriptions = new Map();
 
-const finnhubSocket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
-const connectToFinnhub = () => {
-    finnhubSocket.on('open', () => {
-      console.log('Connected to Finnhub WebSocket');
-    });
-  
-    finnhubSocket.on('message', (data) => {
-      const trades = JSON.parse(data);
-      if (trades.type === 'trade') {
-        console.log('Received trade updates:', trades);
-        // Broadcast updates to all clients
-        app.wsClients.forEach((client) => {
-          if (client.readyState === WebSocket.OPEN) {
-            client.send(JSON.stringify(trades.data));
-          }
-        });
-      }
-    });
-  
-    finnhubSocket.on('close', () => {
-      console.log('Finnhub WebSocket closed, reconnecting...');
-      setTimeout(connectToFinnhub, 1000);
-    });
-  
-    finnhubSocket.on('error', (err) => {
-      console.error('Finnhub WebSocket error:', err);
-    });
-  };
-
-  connectToFinnhub();
-
-app.wsClients = [];
-
-// Define a WebSocket route
 app.ws('/stocks', (ws, req) => {
-  console.log('Client connected');
-  app.wsClients.push(ws);
+    // Open a WebSocket connection to Finnhub for this client
+    const finnhubSocket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
 
-  ws.on('message', (msg) => {
-    const { action, symbol } = JSON.parse(msg);
-    if (action === 'subscribe' && finnhubSocket) {
-      finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol }));
-    } else if (action === 'unsubscribe' && finnhubSocket) {
-      finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
-    }
-  });
+    ws.on('message', (msg) => {
+        const { type, symbol } = JSON.parse(msg);
 
-  ws.on('close', () => {
-    console.log('Client disconnected');
-    app.wsClients = app.wsClients.filter((client) => client !== ws);
-  });
+        if (type === 'subscribe') {
+            // Subscribe the client to the symbol
+            subscriptions.set(ws, symbol);
+            finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol }));
+        } else if (type === 'unsubscribe') {
+            // Unsubscribe the client from the symbol
+            subscriptions.delete(ws);
+            finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
+        }
+    });
+
+    // Forward messages from Finnhub to the client
+    finnhubSocket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        const symbol = data.data?.[0]?.s; // Get the symbol from the response
+        if (subscriptions.get(ws) === symbol) {
+            ws.send(JSON.stringify(data));
+        }
+    };
+
+    ws.on('close', () => {
+        const symbol = subscriptions.get(ws);
+        subscriptions.delete(ws);
+        if (symbol) {
+            finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
+        }
+        finnhubSocket.close();
+    });
+
+    finnhubSocket.onerror = (error) => {
+        console.error('Error connecting to Finnhub:', error);
+        ws.send(JSON.stringify({ error: 'Error connecting to Finnhub' }));
+    };
 });
+// const connectToFinnhub = () => {
+//     finnhubSocket.on('open', () => {
+//       console.log('Connected to Finnhub WebSocket');
+//     });
+  
+//     finnhubSocket.on('message', (data) => {
+//       const trades = JSON.parse(data);
+//       if (trades.type === 'trade') {
+//         console.log('Received trade updates:', trades);
+//         // Broadcast updates to all clients
+//         app.wsClients.forEach((client) => {
+//           if (client.readyState === WebSocket.OPEN) {
+//             client.send(JSON.stringify(trades.data));
+//           }
+//         });
+//       }
+//     });
+  
+//     finnhubSocket.on('close', () => {
+//       console.log('Finnhub WebSocket closed, reconnecting...');
+//       setTimeout(connectToFinnhub, 1000);
+//     });
+  
+//     finnhubSocket.on('error', (err) => {
+//       console.error('Finnhub WebSocket error:', err);
+//     });
+//   };
+
+//   connectToFinnhub();
+
+// app.wsClients = [];
+
+// // Define a WebSocket route
+// app.ws('/stocks', (ws, req) => {
+//   console.log('Client connected');
+//   app.wsClients.push(ws);
+
+//   ws.on('message', (msg) => {
+//     const { action, symbol } = JSON.parse(msg);
+//     if (action === 'subscribe' && finnhubSocket) {
+//       finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol }));
+//     } else if (action === 'unsubscribe' && finnhubSocket) {
+//       finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
+//     }
+//   });
+
+//   ws.on('close', () => {
+//     console.log('Client disconnected');
+//     app.wsClients = app.wsClients.filter((client) => client !== ws);
+//   });
+// });
 
 
 const privateKey = readFileSync( 'server.key' );
