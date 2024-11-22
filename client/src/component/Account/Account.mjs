@@ -7,7 +7,9 @@ import './Account.css';
 
 const Account = () => {
     const getActiveClass = ({ isActive }) => (isActive ? 'active-sub' : '');
-  
+    // api/account/assets; response.data.bankbalance; data.investments
+    // api/account/profile; data.name; data.email 
+    // api/account/purchases; purchase.item; purchase.date; purchase.amount
     return (
       <div className="account-container">
         <h1>Account</h1>
