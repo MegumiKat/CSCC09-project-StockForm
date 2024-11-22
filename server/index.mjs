@@ -20,6 +20,7 @@ import yahooFinance from 'yahoo-finance2';
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 import Stock from './Model/Stock.mjs';
+import StockForUsers from "./Model/StockForUsers.mjs";
 
 dotenv.config();
 
@@ -169,11 +170,9 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
             return;
         }
 
-        // Generate a salt and hash the password
         const salt = await genSalt(10);
         const hashedPassword = await hash(password, salt);
 
-        // Create a new user
         await UserModel.create({ email: email, password: hashedPassword });
         res.status(200).send("User created");
     } catch (error) {
@@ -463,7 +462,6 @@ app.get('/api/stocks/:symbol/monthly', async (req, res) => {
     }
 });
 
-// websocket stock trend
 
 export const server = createServer(app).listen(PORT, function (err) {
     if (err) console.log(err);

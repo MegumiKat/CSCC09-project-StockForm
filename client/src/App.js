@@ -6,6 +6,7 @@ import Account from './component/Account/Account.mjs';
 import Login from './component/Auth/Login.js';
 import Signup from './component/Auth/Signup.js';
 import Home from './component/Home/Home.js';
+import SingleStock from './component/SingleStock/SingleStock.js';
 import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
 
 function App() {
@@ -27,7 +28,9 @@ function App() {
                             <Routes>
                                 <Route path="/favourites" element={<Favourites/>}/>
                                 <Route path="/account/*" element={<Account/>}/>
+                                <Route path="/singleStock/:stockCode" element={<SingleStock />} />
                                 <Route path="/" element={<Home/>}/>
+                                <Route path="*" element={<Navigate to="/" />} />
                             </Routes>
                         </div>
                     </>
