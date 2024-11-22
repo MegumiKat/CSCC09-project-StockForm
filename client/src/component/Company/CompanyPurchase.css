@@ -1,0 +1,128 @@
+/* CompanyPurchase.css */
+
+/* Main Container */
+.company-purchase-container {
+    padding: 20px;
+    background-color: #ffffff;
+    border-radius: 8px;
+    max-width: 600px;
+    margin: 20px auto;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Header */
+.company-purchase-container h2 {
+    color: #1e272e;
+    margin-bottom: 20px;
+    text-align: center;
+    font-size: 1.8em;
+}
+
+/* Company Information */
+.company-info {
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.company-info p {
+    font-size: 1.1em;
+    color: #485460;
+}
+
+/* Purchase Form */
+.purchase-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.purchase-form label {
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #1e272e;
+}
+
+.purchase-form input[type="number"] {
+    width: 100px;
+    padding: 8px;
+    border: 1px solid #d2dae2;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 1em;
+}
+
+/* Purchase Buttons */
+.purchase-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.favourite-button,
+.buy-button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1em;
+    transition: background-color 0.3s;
+}
+
+.favourite-button {
+    background-color: #ff6b6b;
+    color: #ffffff;
+}
+
+.favourite-button:hover {
+    background-color: #ff4757;
+}
+
+.buy-button {
+    background-color: #27ae60;
+    color: #ffffff;
+}
+
+.buy-button:hover {
+    background-color: #2ecc71;
+}
+
+/* Disabled Buttons */
+.favourite-button:disabled,
+.buy-button:disabled {
+    background-color: #95a5a6;
+    cursor: not-allowed;
+}
+
+/* Success and Error Messages */
+.success-message {
+    color: green;
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.error-message {
+    color: red;
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+/* Loading Spinner */
+.spinner {
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #3498db;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    animation: spin 2s linear infinite;
+    margin: 10px auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
