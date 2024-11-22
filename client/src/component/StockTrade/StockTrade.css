@@ -1,33 +1,36 @@
-.stock-card {
+/* StockTrade.css */
+.stock-trade {
+    border: 1px solid #ddd;
     border-radius: 8px;
-    padding: 20px;
-    margin: 10px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    background-color: #fff;
-    transition: box-shadow 0.3s ease;
+    padding: 16px;
+    max-width: 400px;
+    margin: 16px auto;
     text-align: center;
-    width: 200px;
+    font-family: Arial, sans-serif;
+    background-color: #f9f9f9;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.stock-card.up {
-    border-left: 4px solid green;
+.stock-trade:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
 }
 
-.stock-card.down {
-    border-left: 4px solid red;
-}
-
-.stock-card h3 {
-    font-size: 1.2em;
-    margin-bottom: 10px;
-}
-
-.stock-card p {
-    font-size: 1em;
-    margin: 5px 0;
-}
-
-.stock-card .status {
+.stock-trade h2 {
+    margin: 0 0 12px;
     font-size: 1.5em;
-    color: gray;
+    color: #333;
+}
+
+.stock-trade p {
+    margin: 8px 0;
+    font-size: 1.2em;
+    color: #4caf50;
+}
+
+.stock-trade .error {
+    font-size: 1.2em;
+    color: #e53935;
+    font-weight: bold;
 }

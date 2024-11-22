@@ -21,9 +21,8 @@ const StockAreaChart = ({ symbol }) => {
 
                 // check the whole trend of the stock price
                 const isDowntrend = prices[0] > prices[prices.length - 1];
-                const borderColor = isDowntrend ? 'rgba(255, 99, 132, 1)' : 'rgba(75, 192, 192, 1)';
-                const backgroundColor = isDowntrend ? 'rgba(255, 99, 132, 0.2)' : 'rgba(75, 192, 192, 0.2)';
-
+                const borderColor = isDowntrend ? 'rgba(255, 99, 132, 0.2)' : 'rgba(75, 192, 192, 0.2)';
+                const backgroundColor = isDowntrend ? 'rgba(255, 99, 132, 1)' : 'rgba(75, 192, 192, 1)';
                 setChartData({
                     labels: dates,
                     datasets: [

@@ -83,7 +83,7 @@ export function Signup({ setIsAuthenticated }) {
 
 
         try {
-            await axios.post(`${API_BASE_URL}/api/auth/get-code`, { email });
+            await axios.post(`${API_BASE_URL}/auth/get-code`, { email });
             console.log("Verification code sent!");
         } catch (error) {
             setErrorMessage(error.response?.data?.message || "GetCode failed. Please try again.");
@@ -91,7 +91,6 @@ export function Signup({ setIsAuthenticated }) {
         } finally {
             setCodeLoading(false);
         }
-        console.log("end");
         setCodeLoading(false);
     };
 

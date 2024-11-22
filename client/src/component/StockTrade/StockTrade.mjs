@@ -1,48 +1,76 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import './StockTrade.css';
-import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
-
-const StockQuoteCard = ({ symbol }) => {
+const StockTrade = ({ symbol }) => {
     const [price, setPrice] = useState(null);
-    const [isUp, setIsUp] = useState(true);
+    const [error, setError] = useState(null);
+    const FINNHUB_API_KEY = "ct0f49pr01qkfpo5n9lgct0f49pr01qkfpo5n9m0";
+    const wsRef = useRef(null); // Ref to persist WebSocket instance across renders
 
     useEffect(() => {
-        const ws = new WebSocket('ws://backend:5001/realtime');
+        // Initialize WebSocket connection if it doesn't already exist
+        if (!wsRef.current) {
+            wsRef.current = new WebSocket(`wss://ws.finnhub.io?token=${FINNHUB_API_KEY}`);
 
-        ws.onopen = () => {
-            console.log('WebSocket connected');
-            ws.send(JSON.stringify({ type: 'subscribe', symbol }));
-        };
+            wsRef.current.addEventListener('open', () => {
+                console.log('WebSocket connection opened.');
+            });
 
-        ws.onmessage = (event) => {
-            const message = JSON.parse(event.data);
-            console.log('Received message:', message); // Debug log
-
-            if (message.type === 'trade' && message.data.length > 0) {
-                const tradeData = message.data[0];
-                if (tradeData.s === symbol) {
-                    setIsUp(tradeData.p >= price);
-                    setPrice(tradeData.p);
+            wsRef.current.addEventListener('message', (event) => {
+                const response = JSON.parse(event.data);
+                if (response.type === 'trade') {
+                    setPrice(response.data[0].p); // Update the price
+                } else if (response.type === 'error') {
+                    setError(response.message);
                 }
+            });
+
+            wsRef.current.addEventListener('error', (e) => {
+                console.error('WebSocket error:', e);
+                setError('Failed to connect to WebSocket');
+            });
+
+            wsRef.current.addEventListener('close', () => {
+                console.log('WebSocket connection closed.');
+            });
+        }
+
+        // Subscribe to the current symbol
+        const subscribeToSymbol = () => {
+            if (wsRef.current.readyState === WebSocket.OPEN) {
+                wsRef.current.send(JSON.stringify({ type: 'subscribe', symbol }));
+            } else {
+                wsRef.current.addEventListener('open', () => {
+                    wsRef.current.send(JSON.stringify({ type: 'subscribe', symbol }));
+                });
             }
         };
+
+        // Unsubscribe from the previous symbol when the component unmounts or symbol changes
+        const unsubscribeFromSymbol = (oldSymbol) => {
+            if (wsRef.current.readyState === WebSocket.OPEN) {
+                wsRef.current.send(JSON.stringify({ type: 'unsubscribe', symbol: oldSymbol }));
+                console.log(`Unsubscribed from: ${oldSymbol}`);
+            }
+        };
+
+        // Subscribe to the new symbol
+        subscribeToSymbol();
 
         return () => {
-            if (ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ type: 'unsubscribe', symbol }));
-            }
-            ws.close();
+            unsubscribeFromSymbol(symbol); // Cleanup when the component unmounts or symbol changes
         };
-    }, [symbol, price]);
+    }, [symbol]); // Effect re-runs when `symbol` changes
 
     return (
-        <div className={`stock-card ${isUp ? 'up' : 'down'}`}>
-            <h3>{symbol}</h3>
-            <p>Price: ${price !== null ? price.toFixed(2) : 'Loading...'}</p>
-            <p className="status">{isUp ? '▲' : '▼'}</p>
-            < StockAreaChart symbol={symbol} />
+        <div className="stock-trade">
+            <h2>{symbol}</h2>
+            {error ? (
+                <p className="error">{error}</p>
+            ) : (
+                <p>Current Price: {price !== null ? `$${price}` : 'Loading...'}</p>
+            )}
         </div>
     );
 };
 
-export default StockQuoteCard;
+export default StockTrade;

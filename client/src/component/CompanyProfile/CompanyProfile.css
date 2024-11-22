@@ -1,0 +1,89 @@
+/* General Container Styling */
+.company-profile-container {
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    background-color: #f9f9f9;
+    font-family: Arial, sans-serif;
+  }
+  
+  /* Company Name Styling */
+  .company-profile-container h1 {
+    font-size: 2rem;
+    color: #333;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  
+  /* Logo Styling */
+  .company-logo {
+    display: block;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    border: 1px solid #ccc;
+    padding: 10px;
+    background-color: #fff;
+  }
+  
+  /* Paragraph and Link Styling */
+  .company-profile-container p {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #555;
+    margin: 5px 0;
+  }
+  
+  .company-profile-container a {
+    color: #0073e6;
+    text-decoration: none;
+  }
+  
+  .company-profile-container a:hover {
+    text-decoration: underline;
+  }
+  
+  /* Table Styling */
+  .earnings-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-size: 0.9rem;
+    background-color: #fff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  }
+  
+  .earnings-table th,
+  .earnings-table td {
+    text-align: left;
+    padding: 10px;
+    border: 1px solid #ddd;
+  }
+  
+  .earnings-table th {
+    background-color: #f4f4f4;
+    color: #333;
+    font-weight: bold;
+  }
+  
+  .earnings-table tr:nth-child(even) {
+    background-color: #f9f9f9;
+  }
+  
+  /* Responsive Design */
+  @media (max-width: 600px) {
+    .company-profile-container {
+      padding: 15px;
+    }
+  
+    .company-profile-container h1 {
+      font-size: 1.5rem;
+    }
+  
+    .earnings-table {
+      font-size: 0.8rem;
+    }
+  }
+  
