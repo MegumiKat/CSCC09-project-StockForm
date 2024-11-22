@@ -1,5 +1,5 @@
 import express from 'express';
-import {createServer} from 'http';
+import {createServer} from 'https';
 import session from 'express-session';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
@@ -28,7 +28,6 @@ const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
 finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
-const finnHubSocket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
 
 
 const transporter = nodemailer.createTransport({
@@ -41,9 +40,11 @@ const transporter = nodemailer.createTransport({
 
 
 app.use(cors({
-    origin: '*',
-    optionsSuccessStatus: 200
+    origin: process.env.FRONTEND_URL,
+    optionsSuccessStatus: 200,
+    credentials: true
 }));
+app.options('*', cors());
 
 mongoose.connect(process.env.MONGODB_URL)
     .then(() => {
@@ -263,19 +264,6 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
     }
 });
 
-
-// const privateKey = readFileSync( 'server.key' );
-// const certificate = readFileSync( 'server.crt' );
-// const config = {
-//     key: privateKey,
-//     cert: certificate
-// };
-//
-// createServer(config, app).listen(PORT, function (err) {
-//     if (err) console.log(err);
-//     else console.log("HTTPS server on https://localhost:%s", PORT);
-// });
-
 // STOCK API
 
 // GET /api/stock/quote?symbol=XXX
@@ -468,7 +456,73 @@ app.get('/api/stocks/:symbol/monthly', async (req, res) => {
 
 // websocket stock trend
 
-export const server = createServer(app).listen(PORT, function (err) {
-    if (err) console.log(err);
-    else console.log("HTTP server on http://localhost:%s", PORT);
+const finnhubSocket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
+const connectToFinnhub = () => {
+    finnhubSocket.on('open', () => {
+      console.log('Connected to Finnhub WebSocket');
+    });
+  
+    finnhubSocket.on('message', (data) => {
+      const trades = JSON.parse(data);
+      if (trades.type === 'trade') {
+        console.log('Received trade updates:', trades);
+        // Broadcast updates to all clients
+        app.wsClients.forEach((client) => {
+          if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify(trades.data));
+          }
+        });
+      }
+    });
+  
+    finnhubSocket.on('close', () => {
+      console.log('Finnhub WebSocket closed, reconnecting...');
+      setTimeout(connectToFinnhub, 1000);
+    });
+  
+    finnhubSocket.on('error', (err) => {
+      console.error('Finnhub WebSocket error:', err);
+    });
+  };
+
+  connectToFinnhub();
+
+app.wsClients = [];
+
+// Define a WebSocket route
+app.ws('/stocks', (ws, req) => {
+  console.log('Client connected');
+  app.wsClients.push(ws);
+
+  ws.on('message', (msg) => {
+    const { action, symbol } = JSON.parse(msg);
+    if (action === 'subscribe' && finnhubSocket) {
+      finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol }));
+    } else if (action === 'unsubscribe' && finnhubSocket) {
+      finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
+    }
+  });
+
+  ws.on('close', () => {
+    console.log('Client disconnected');
+    app.wsClients = app.wsClients.filter((client) => client !== ws);
+  });
 });
+
+
+const privateKey = readFileSync( 'server.key' );
+const certificate = readFileSync( 'server.crt' );
+const config = {
+    key: privateKey,
+    cert: certificate
+};
+
+createServer(config, app).listen(PORT, function (err) {
+    if (err) console.log(err);
+    else console.log("HTTPS server on https://localhost:%s", PORT);
+});
+
+// export const server = createServer(app).listen(PORT, function (err) {
+//     if (err) console.log(err);
+//     else console.log("HTTP server on http://localhost:%s", PORT);
+// });

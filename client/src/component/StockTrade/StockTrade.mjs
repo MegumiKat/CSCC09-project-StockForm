@@ -1,48 +1,56 @@
 import React, { useEffect, useState } from 'react';
-import './StockTrade.css';
-import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
 
-const StockQuoteCard = ({ symbol }) => {
-    const [price, setPrice] = useState(null);
-    const [isUp, setIsUp] = useState(true);
+const StockTrade = () => {
+    const [trades, setTrades] = useState([]);
 
-    useEffect(() => {
-        const ws = new WebSocket('ws://backend:5001/realtime');
+  useEffect(() => {
+    const ws = new WebSocket('wss://localhost:5001/stocks'); // Connect to your backend
 
-        ws.onopen = () => {
-            console.log('WebSocket connected');
-            ws.send(JSON.stringify({ type: 'subscribe', symbol }));
-        };
+    ws.onopen = () => {
+      console.log('WebSocket connected');
+      // Example: Subscribe to Binance BTC/USDT trades
+      ws.send(JSON.stringify({ action: 'subscribe', symbol: 'BINANCE:BTCUSDT' }));
+    };
 
-        ws.onmessage = (event) => {
-            const message = JSON.parse(event.data);
-            console.log('Received message:', message); // Debug log
+    ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
 
-            if (message.type === 'trade' && message.data.length > 0) {
-                const tradeData = message.data[0];
-                if (tradeData.s === symbol) {
-                    setIsUp(tradeData.p >= price);
-                    setPrice(tradeData.p);
-                }
-            }
-        };
+      if (message.type === 'trade' && message.data) {
+        // Append new trades to the list
+        setTrades((prev) => [...message.data, ...prev]);
+      }
+    };
 
-        return () => {
-            if (ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ type: 'unsubscribe', symbol }));
-            }
-            ws.close();
-        };
-    }, [symbol, price]);
+    ws.onclose = () => {
+      console.log('WebSocket closed');
+    };
 
-    return (
-        <div className={`stock-card ${isUp ? 'up' : 'down'}`}>
-            <h3>{symbol}</h3>
-            <p>Price: ${price !== null ? price.toFixed(2) : 'Loading...'}</p>
-            <p className="status">{isUp ? '▲' : '▼'}</p>
-            < StockAreaChart symbol={symbol} />
-        </div>
-    );
+    ws.onerror = (err) => {
+      console.error('WebSocket error:', err);
+    };
+
+  }, []);
+
+  const formatTime = (timestamp) => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString();
+  };
+
+  return (
+    <div className="container">
+      <h2>Real-Time Trades</h2>
+      <ul>
+        {trades.map((trade, index) => (
+          <li key={index}>
+            <span className="stock-symbol">{trade.s}</span> — 
+            <span className="stock-price">${trade.p.toFixed(2)}</span> — 
+            <span className="volume">Volume: {trade.v}</span> — 
+            <span className="time">{formatTime(trade.t)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 };
 
-export default StockQuoteCard;
+export default StockTrade;
