@@ -72,13 +72,18 @@ app.use(`/oauth`, oauth);
 app.use(`/request`, request);
 
 app.use(function (req, res, next) {
-    req.username = req.session.username? req.session.username : null;
+    req.username = req.session.email? req.session.email : null;
     console.log("HTTP request", req.username, req.method, req.url, req.body);
     next();
 });
 
+const isAuthenticated = function (req, res, next) {
+    if (!req.session.email) return res.status(401).end("access denied");
+    next();
+  };
+
 app.use(function (req, res, next) {
-    console.log("HTTP request", req.method, req.url, req.body);
+    console.log("HTTPS request", req.method, req.url, req.body);
     next();
 });
 
@@ -267,7 +272,7 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 // STOCK API
 
 // GET /api/stock/quote?symbol=XXX
-app.get('/api/stock/quote', (req, res) => {
+app.get('/api/stock/quote',isAuthenticated, (req, res) => {
     const { symbol } = req.query;
 
     if (!symbol) {
@@ -283,7 +288,7 @@ app.get('/api/stock/quote', (req, res) => {
 });
 
 // GET /api/stock/companyProfile2?symbol=XXX
-app.get('/api/stock/companyProfile2', (req, res) => {
+app.get('/api/stock/companyProfile2',isAuthenticated, (req, res) => {
     const { symbol } = req.query;
 
     if (!symbol) {
@@ -299,7 +304,7 @@ app.get('/api/stock/companyProfile2', (req, res) => {
 });
 
 // GET /api/stock/companyNews?symbol=XXX&from=YYYY-MM-DD&to=YYYY-MM-DD
-app.get('/api/stock/companyNews', (req, res) => {
+app.get('/api/stock/companyNews',isAuthenticated, (req, res) => {
    const { symbol, from, to } = req.query;
    if (!symbol) {
        return res.status(400).json({ error: 'Symbol parameter is required' });
@@ -317,7 +322,7 @@ app.get('/api/stock/companyNews', (req, res) => {
 });
 
 // GET /api/stock/earnings?symbol=XXX  Get company historical quarterly earnings surprise going back to 2000.
-app.get('/api/stock/earnings', (req, res) => {
+app.get('/api/stock/earnings',isAuthenticated, (req, res) => {
     const { symbol } = req.query;
     if (!symbol) {
         return res.status(400).json({ error: 'Symbol parameter is required' });
@@ -332,7 +337,7 @@ app.get('/api/stock/earnings', (req, res) => {
 });
 
 // GET /api/stock/news?category=XXX
-app.get('/api/stock/news', (req, res) => {
+app.get('/api/stock/news',isAuthenticated, (req, res) => {
     finnHubClient.marketNews("general",{}, (error, data, response) => {
         if (error) {
             return res.status(500).json({ error: 'Failed to retrieve data' });
@@ -342,7 +347,7 @@ app.get('/api/stock/news', (req, res) => {
 });
 
 // GET /api/stock/recommendation?symbol=XXX
-app.get('/api/stock/recommendation', (req, res) => {
+app.get('/api/stock/recommendation',isAuthenticated, (req, res) => {
     const { symbol } = req.query;
     if (!symbol) {
         return res.status(400).json({ error: 'Symbol parameter is required' });
@@ -357,7 +362,7 @@ app.get('/api/stock/recommendation', (req, res) => {
 });
 
 
-app.post('/api/getStocks', async (req, res) => {
+app.post('/api/getStocks',isAuthenticated, async (req, res) => {
     try {
         const stocks = await Stock.find();
         return res.status(200).json({ data: stocks });
@@ -420,25 +425,44 @@ app.post('/api/getStocks', async (req, res) => {
 //
 // fetchAndSaveCompanies();
 
-// Define an endpoint to get monthly stock data
-app.get('/api/stocks/:symbol/monthly', async (req, res) => {
+// Define an endpoint to get stock data in given period for a given symbol
+// GET /api/stocks/history/:symbol?time=XXX
+app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
     const { symbol } = req.params;
+    const { time } = req.query;
 
     try {
         const now = new Date();
-        const oneMonthAgo = new Date();
-        oneMonthAgo.setMonth(now.getMonth() - 1); // One month before today
+        let period1, interval;
 
-        // Fetch one month of daily stock data
+        if (time === 'month') {
+            const oneMonthAgo = new Date();
+            oneMonthAgo.setMonth(now.getMonth() - 1); // One month before today
+            period1 = oneMonthAgo.toISOString();
+            interval = '1d'; // Daily data points
+        } else if (time === 'week') {
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(now.getDate() - 7); // One week before today
+            period1 = oneWeekAgo.toISOString();
+            interval = '90m'; // Half-day data points
+        } else if (time === 'day') {
+            const oneDayAgo = new Date();
+            oneDayAgo.setDate(now.getDate() - 1); // One day before today
+            period1 = oneDayAgo.toISOString();
+            interval = '1h'; // Half-hour data points
+        } else {
+            return res.status(400).json({ error: 'Invalid time parameter' });
+        }
+
         const options = {
-            period1: oneMonthAgo.toISOString().split('T')[0],
-            period2: now.toISOString().split('T')[0],
-            interval: '1d',  // Daily data points
+            period1: Math.floor(new Date(period1).getTime() / 1000), // Convert to UNIX timestamp
+            period2: Math.floor(now.getTime() / 1000),              // Convert to UNIX timestamp
+            interval: interval,
         };
 
         const result = await yahooFinance.chart(symbol, options);
 
-        // Return only the data needed for the frontend
+        // Format the data for the frontend
         const formattedData = result.quotes.map(quote => ({
             date: quote.date,
             open: quote.open,
@@ -447,6 +471,7 @@ app.get('/api/stocks/:symbol/monthly', async (req, res) => {
             close: quote.close,
             volume: quote.volume,
         }));
+
         res.json({ quotes: formattedData });
     } catch (error) {
         console.error('Error fetching stock data:', error);
@@ -454,102 +479,9 @@ app.get('/api/stocks/:symbol/monthly', async (req, res) => {
     }
 });
 
+
 // websocket stock trend
-// Create a map to track client subscriptions
-const subscriptions = new Map();
 
-app.ws('/stocks', (ws, req) => {
-    // Open a WebSocket connection to Finnhub for this client
-    const finnhubSocket = new WebSocket('wss://ws.finnhub.io?token=' + process.env.FINNHUB_API_KEY);
-
-    ws.on('message', (msg) => {
-        const { type, symbol } = JSON.parse(msg);
-
-        if (type === 'subscribe') {
-            // Subscribe the client to the symbol
-            subscriptions.set(ws, symbol);
-            finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol }));
-        } else if (type === 'unsubscribe') {
-            // Unsubscribe the client from the symbol
-            subscriptions.delete(ws);
-            finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
-        }
-    });
-
-    // Forward messages from Finnhub to the client
-    finnhubSocket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        const symbol = data.data?.[0]?.s; // Get the symbol from the response
-        if (subscriptions.get(ws) === symbol) {
-            ws.send(JSON.stringify(data));
-        }
-    };
-
-    ws.on('close', () => {
-        const symbol = subscriptions.get(ws);
-        subscriptions.delete(ws);
-        if (symbol) {
-            finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
-        }
-        finnhubSocket.close();
-    });
-
-    finnhubSocket.onerror = (error) => {
-        console.error('Error connecting to Finnhub:', error);
-        ws.send(JSON.stringify({ error: 'Error connecting to Finnhub' }));
-    };
-});
-// const connectToFinnhub = () => {
-//     finnhubSocket.on('open', () => {
-//       console.log('Connected to Finnhub WebSocket');
-//     });
-  
-//     finnhubSocket.on('message', (data) => {
-//       const trades = JSON.parse(data);
-//       if (trades.type === 'trade') {
-//         console.log('Received trade updates:', trades);
-//         // Broadcast updates to all clients
-//         app.wsClients.forEach((client) => {
-//           if (client.readyState === WebSocket.OPEN) {
-//             client.send(JSON.stringify(trades.data));
-//           }
-//         });
-//       }
-//     });
-  
-//     finnhubSocket.on('close', () => {
-//       console.log('Finnhub WebSocket closed, reconnecting...');
-//       setTimeout(connectToFinnhub, 1000);
-//     });
-  
-//     finnhubSocket.on('error', (err) => {
-//       console.error('Finnhub WebSocket error:', err);
-//     });
-//   };
-
-//   connectToFinnhub();
-
-// app.wsClients = [];
-
-// // Define a WebSocket route
-// app.ws('/stocks', (ws, req) => {
-//   console.log('Client connected');
-//   app.wsClients.push(ws);
-
-//   ws.on('message', (msg) => {
-//     const { action, symbol } = JSON.parse(msg);
-//     if (action === 'subscribe' && finnhubSocket) {
-//       finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol }));
-//     } else if (action === 'unsubscribe' && finnhubSocket) {
-//       finnhubSocket.send(JSON.stringify({ type: 'unsubscribe', symbol }));
-//     }
-//   });
-
-//   ws.on('close', () => {
-//     console.log('Client disconnected');
-//     app.wsClients = app.wsClients.filter((client) => client !== ws);
-//   });
-// });
 
 
 const privateKey = readFileSync( 'server.key' );
