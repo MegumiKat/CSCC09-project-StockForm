@@ -1,18 +1,15 @@
-// CompanyNews.mjs
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './CompanyNews.css';
-import { useParams } from 'react-router-dom';
 
-const CompanyNews = () => {
-    const { symbol } = useParams(); // Retrieve the stock symbol from URL
+const CompanyNews = ({ symbol }) => {
     const [news, setNews] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
     // Base URL of the backend API
-    const API_BASE_URL = "http://localhost:5001/api"; 
+    const API_BASE_URL = process.env.API_BASE_URL; 
 
     const toDate = new Date();
     const fromDate = new Date();
@@ -34,15 +31,17 @@ const CompanyNews = () => {
             datetime: 1683043200, // Unix timestamp for example
             url: `https://example.com/${symbol}-increased-revenue`,
         },
-        // Add more mock news items as needed
     ];
 
     useEffect(() => {
-        fetchCompanyNews();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (symbol) {
+            fetchCompanyNews();
+        }
     }, [symbol]);
 
     const fetchCompanyNews = async () => {
+        setLoading(true);
+        setError('');
         try {
             const response = await axios.get(`${API_BASE_URL}/stock/companyNews`, {
                 params: {
@@ -52,12 +51,11 @@ const CompanyNews = () => {
                 },
             });
             setNews(response.data);
-            setLoading(false);
         } catch (err) {
             console.error('Error fetching company news:', err);
             setError('Failed to load company news. Displaying mock data.');
-            // Use mock data as fallback
             setNews(mockNews);
+        } finally {
             setLoading(false);
         }
     };
@@ -66,10 +64,8 @@ const CompanyNews = () => {
         <div className="company-news-container">
             <h2>Company News for {symbol.toUpperCase()}</h2>
             
-            {/* Error Message */}
             {error && <p className="error-message">{error}</p>}
 
-            {/* Loading Indicator */}
             {loading && (
                 <div className="spinner-container">
                     <div className="spinner"></div>
@@ -102,4 +98,5 @@ const CompanyNews = () => {
 };
 
 export default CompanyNews;
+
 

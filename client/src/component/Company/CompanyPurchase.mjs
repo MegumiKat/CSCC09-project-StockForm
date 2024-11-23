@@ -3,10 +3,8 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import './CompanyPurchase.css';
-import { useParams } from 'react-router-dom';
 
-const CompanyPurchase = () => {
-    const { symbol } = useParams(); // Retrieve the stock symbol from URL
+const CompanyPurchase = ({ symbol }) => {
     const [quantity, setQuantity] = useState(1);
     const [loading, setLoading] = useState(false);
     const [favouriteLoading, setFavouriteLoading] = useState(false);
@@ -15,7 +13,6 @@ const CompanyPurchase = () => {
     const [error, setError] = useState('');
     const [favouriteError, setFavouriteError] = useState('');
 
-    // Access API base URL from environment variables
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; 
 
     // Function to handle adding to favourites
@@ -25,8 +22,8 @@ const CompanyPurchase = () => {
         setFavouriteMessage('');
 
         try {
-            // Replace with your actual backend endpoint for adding to favourites
-            const response = await axios.post(`${API_BASE_URL}/user/favourites`, {
+            // 
+            const response = await axios.post(`${API_BASE_URL}/account/favourites`, {
                 symbol: symbol.trim().toUpperCase(),
             }, {
                 headers: {
@@ -55,9 +52,9 @@ const CompanyPurchase = () => {
 
         try {
             // Replace with your actual backend endpoint for purchasing
-            const response = await axios.post(`${API_BASE_URL}/purchase`, {
+            const response = await axios.post(`${API_BASE_URL}/account/purchases`, {
                 symbol: symbol.trim().toUpperCase(),
-                quantity: quantity,
+                quantity: parseInt(quantity, 10),
             }, {
                 headers: {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`, // Assuming JWT is stored in localStorage
@@ -112,13 +109,14 @@ const CompanyPurchase = () => {
                 </button>
             </div>
 
-            {/* Success and Error Messages */}
             {successMessage && <p className="success-message">{successMessage}</p>}
             {error && <p className="error-message">{error}</p>}
             {favouriteMessage && <p className="success-message">{favouriteMessage}</p>}
             {favouriteError && <p className="error-message">{favouriteError}</p>}
         </div>
     );
+
 };
 
 export default CompanyPurchase;
+
