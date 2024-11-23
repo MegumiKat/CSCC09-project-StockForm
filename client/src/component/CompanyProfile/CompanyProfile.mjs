@@ -14,12 +14,12 @@ const CompanyProfile = ({ symbol }) => {
     const fetchData = async () => {
       try {
         const companyResponse = await axios.get(
-          `${API_BASE_URL}/stock/companyProfile2?symbol=${symbol}`
+          `${API_BASE_URL}/stock/companyProfile2?symbol=${symbol}`, {withCredentials: true}
         );
         setCompany(companyResponse.data);
 
         const earningsResponse = await axios.get(
-          `${API_BASE_URL}/stock/earnings?symbol=${symbol}`
+          `${API_BASE_URL}/stock/earnings?symbol=${symbol}`, {withCredentials: true}
         );
         setEarnings(earningsResponse.data);
 

@@ -28,7 +28,7 @@ const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
 finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
-
+app.use(express.json());
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -54,16 +54,16 @@ mongoose.connect(process.env.MONGODB_URL)
         console.log("Failed connection")
     });
 
-app.use(express.json());
+
 app.use(
     session({
-        secret: "uvyjgolhkjguygvkuyg",
+        secret: process.env.SESSION_SECRET,
         resave: false,
         saveUninitialized: true,
         cookie: {
             httpOnly: true, // prevent the session cookie from being read by Javascript onn the browser
             secure: true, // prevent the cookie to be sent with http, should be set to true when https is enabled
-            samesite: "strict", // prevent the cookie from being sent with cross-domain requests, should be set to lax when frontend is served on different domain
+            samesite: "none", // prevent the cookie from being sent with cross-domain requests, should be set to lax when frontend is served on different domain
         },
     })
 );
@@ -72,13 +72,14 @@ app.use(`/oauth`, oauth);
 app.use(`/request`, request);
 
 app.use(function (req, res, next) {
-    req.username = req.session.email? req.session.email : null;
-    console.log("HTTP request", req.username, req.method, req.url, req.body);
+    req.username = req.session.username? req.session.username : null;
+    console.log("HTTPS request", req.username, req.method, req.url, req.body);
     next();
 });
 
 const isAuthenticated = function (req, res, next) {
-    if (!req.session.email) return res.status(401).end("access denied");
+    console.log("Session data:", req.session);
+    if (!req.session.username) return res.status(401).end("access denied");
     next();
   };
 
@@ -251,17 +252,18 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
         }
 
         // Set session and cookie if authentication is successful
-        req.session.email = email;
-        res.setHeader(
-            "Set-Cookie",
-            serialize("email", email, {
-                path: "/",
-                maxAge: 60 * 60 * 24 * 7,
-                httpOnly: false,
-                secure: true,
-                sameSite: "strict",
-            })
-        );
+        req.session.username = email;
+        console.log("Session in signin:", req.session);
+        // res.setHeader(
+        //     "Set-Cookie",
+        //     serialize("username", email, {
+        //         path: "/",
+        //         maxAge: 60 * 60 * 24 * 7,
+        //         httpOnly: false,
+        //         secure: true,
+        //         sameSite: "none",
+        //     })
+        // );
         res.status(200).send("Signin successful");
     } catch (error) {
         console.log("Internal error:", error);
@@ -362,7 +364,7 @@ app.get('/api/stock/recommendation',isAuthenticated, (req, res) => {
 });
 
 
-app.post('/api/getStocks',isAuthenticated, async (req, res) => {
+app.post('/api/getStocks', isAuthenticated, async (req, res) => {
     try {
         const stocks = await Stock.find();
         return res.status(200).json({ data: stocks });
@@ -427,7 +429,7 @@ app.post('/api/getStocks',isAuthenticated, async (req, res) => {
 
 // Define an endpoint to get stock data in given period for a given symbol
 // GET /api/stocks/history/:symbol?time=XXX
-app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
+app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
     const { symbol } = req.params;
     const { time } = req.query;
 
