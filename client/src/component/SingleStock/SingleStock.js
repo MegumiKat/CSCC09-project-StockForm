@@ -6,6 +6,7 @@ import StockTrade from "../StockTrade/StockTrade.mjs";
 import CompanyProfile from "../CompanyProfile/CompanyProfile.mjs";
 import Recommend from "../Recommends/Recommend.mjs";
 import CompanyNews from "../Company/CompanyNews.mjs";
+import CompanyPurchase  from "../Company/CompanyPurchase.mjs";
 
 const SingleStock = () => {
     const {stockCode} = useParams();
@@ -62,18 +63,7 @@ const SingleStock = () => {
                     </div>
 
                     <div className="stock-info">
-                        <h1>Stock Info</h1>
-                        <p>Stock Code: {stockCode}</p>
-                        <p>Stock Name: Apple Inc.</p>
-                        <p>Stock Exchange: NASDAQ</p>
-                        <p>Stock Sector: Technology</p>
-                        <p>Stock Industry: Consumer Electronics</p>
-                        <p>Stock Market Cap: 2.3T</p>
-                        <p>Stock Dividend: 0.6%</p>
-                        <p>Stock P/E Ratio: 28.6</p>
-                        <p>Stock EPS: 3.68</p>
-                        <p>Stock Volume: 100M</p>
-                        <p>Stock Average Volume: 80M</p>
+                       <CompanyPurchase symbol={stockCode}/>
                     </div>
                 </div>
             </div>
@@ -89,7 +79,7 @@ const SingleStock = () => {
                         <CompanyProfile symbol={stockCode}/>
                     </div>
                     <div className="company-news">
-                        1
+                        <CompanyNews symbol={stockCode}/>
                     </div>
                 </div>
             </div>
