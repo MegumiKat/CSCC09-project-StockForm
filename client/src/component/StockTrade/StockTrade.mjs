@@ -71,10 +71,10 @@ const StockTrade = ({ symbol }) => {
         // Subscribe to the new symbol
         subscribeToSymbol();
 
-        return () => {
-            unsubscribeFromSymbol(symbol); // Cleanup when the component unmounts or symbol changes
-        };
-    }, [symbol]); // Effect re-runs when `symbol` changes
+        // return () => {
+        //     unsubscribeFromSymbol(symbol); // Cleanup when the component unmounts or symbol changes
+        // };
+    }, []); // Effect re-runs when `symbol` changes
 
     return (
         <div className="stock-trade">
