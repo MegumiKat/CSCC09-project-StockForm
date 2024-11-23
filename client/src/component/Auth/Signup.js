@@ -54,7 +54,7 @@ export function Signup({ setIsAuthenticated }) {
         }
 
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/register`, { email, password, verificationCode });
+            const response = await axios.post(`${API_BASE_URL}/auth/register`, { email, password, verificationCode }, { withCredentials: true });
             if (response.status === 200) {
                 router.push("/");
                 setIsAuthenticated(true);
