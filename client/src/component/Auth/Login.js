@@ -146,18 +146,6 @@ export function Login({ setIsAuthenticated }) {
                     OR
                 </Typography>
             </Divider>
-
-            <Box className="login-social-icons">
-                <IconButton color="inherit">
-                    <Iconify icon="logos:google-icon"/>
-                </IconButton>
-                <IconButton color="inherit">
-                    <Iconify icon="eva:github-fill"/>
-                </IconButton>
-                <IconButton color="inherit">
-                    <Iconify icon="ri:twitter-x-fill"/>
-                </IconButton>
-            </Box>
         </div>
     );
 }

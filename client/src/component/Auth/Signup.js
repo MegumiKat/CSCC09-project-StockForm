@@ -238,17 +238,17 @@ export function Signup({ setIsAuthenticated }) {
                 </Typography>
             </Divider>
 
-            <Box className="register-social-icons">
-                <IconButton color="inherit">
-                    <Iconify icon="logos:google-icon" />
-                </IconButton>
-                <IconButton color="inherit">
-                    <Iconify icon="eva:github-fill" />
-                </IconButton>
-                <IconButton color="inherit">
-                    <Iconify icon="ri:twitter-x-fill" />
-                </IconButton>
-            </Box>
+            {/*<Box className="register-social-icons">*/}
+            {/*    <IconButton color="inherit">*/}
+            {/*        <Iconify icon="logos:google-icon" />*/}
+            {/*    </IconButton>*/}
+            {/*    <IconButton color="inherit">*/}
+            {/*        <Iconify icon="eva:github-fill" />*/}
+            {/*    </IconButton>*/}
+            {/*    <IconButton color="inherit">*/}
+            {/*        <Iconify icon="ri:twitter-x-fill" />*/}
+            {/*    </IconButton>*/}
+            {/*</Box>*/}
         </div>
     );
 }

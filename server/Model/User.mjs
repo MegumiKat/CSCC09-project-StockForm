@@ -27,6 +27,10 @@ const UserSchema = new mongoose.Schema({
         type: String,
         default: ""
     },
+    account: {
+        type: Number,
+        default: 5000
+    },
 })
 
 const UserModel = mongoose.model("user", UserSchema)
