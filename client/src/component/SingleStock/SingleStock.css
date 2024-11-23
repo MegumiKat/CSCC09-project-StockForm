@@ -8,10 +8,19 @@
 
 
 .single-stock-container {
+    margin-top: 20px;
     display: flex;
     flex-direction: row;
-    height: 400px;
+    height: 450px;
     justify-content: space-between;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.single-stock-container:hover {
+    transform: translateY(-4px);
 }
 
 .chart-display {
@@ -46,9 +55,17 @@
     height: 70%;
 }
 
-
-
-
+.recommend{
+    margin-top: 20px;
+    height: 100px;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.recommend:hover {
+    transform: translateY(-4px);
+}
 
 
 
@@ -85,4 +102,20 @@
     width: 80%;
     max-width: 800px;
     margin-top: 20px;
+}
+
+
+.company-details{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.company-profile {
+    flex-grow: 1;
+}
+
+.company-news {
+    flex-grow: 1;
 }

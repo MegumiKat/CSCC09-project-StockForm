@@ -2,6 +2,7 @@ import React, {useState} from "react";
 import {useParams} from "react-router-dom";
 import "./SingleStock.css";
 import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
+
 const SingleStock = () => {
     const {stockCode} = useParams();
     const [view, setView] = useState("monthly");
@@ -21,6 +22,11 @@ const SingleStock = () => {
 
     return (
         <div className="whole">
+            <div className="name">
+                <h1>this is name!</h1>
+                <p>this is code</p>
+            </div>
+
             <div className="single-stock-container">
                 <div className="chart-display">
                     <div className="chart-toggle-buttons">
@@ -52,7 +58,7 @@ const SingleStock = () => {
 
                 <div className="stock-details">
                     <div className="real-price">
-                        <h1>1000</h1>
+                        <h1>Here is the real-time price</h1>
                     </div>
 
                     <div className="stock-info">
@@ -72,16 +78,12 @@ const SingleStock = () => {
                 </div>
             </div>
 
-            <div className="recommand">
-                <h1>Recommands</h1>
+            <div className="recommend">
+                <h1>Recommends</h1>
+                <div className="recommend-list">This is recommends!</div>
             </div>
 
             <div className="company-info">
-                <div className="logo-name">
-                    <img src="https://logo.clearbit.com/apple.com" alt="logo"/>
-                    <h1>this is name!</h1>
-                    <p>this is code</p>
-                </div>
 
                 <div className="company-details">
                     <div className="company-profile">1</div>
