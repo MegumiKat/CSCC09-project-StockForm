@@ -6,7 +6,9 @@ import Account from './component/Account/Account.mjs';
 import Login from './component/Auth/Login.js';
 import Signup from './component/Auth/Signup.js';
 import Home from './component/Home/Home.js';
-import CompanyProfile from './component/CompanyProfile/CompanyProfile.mjs';
+import SingleStock from './component/SingleStock/SingleStock.js';
+import CompanyNews from './component/Company/CompanyNews.mjs';
+import CompanyPurchase from './component/Company/CompanyPurchase.mjs';
 import StockTrade from './component/StockTrade/StockTrade.mjs';
 import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
 
@@ -19,12 +21,6 @@ function App() {
         sessionStorage.setItem('isAuthenticated', JSON.stringify(isAuthenticated));
     }, [isAuthenticated]);
 
-    // return (
-    //     <div>
-    //       <StockTrade symbol={"GOOG"}/>
-    //     </div>
-    //   );
-
     return (
         <Router>
             <div className="App">
@@ -35,7 +31,11 @@ function App() {
                             <Routes>
                                 <Route path="/favourites" element={<Favourites/>}/>
                                 <Route path="/account/*" element={<Account/>}/>
+                                <Route path="/singleStock/:stockCode" element={<SingleStock />} />
+                                <Route path="/news/:symbol" element={<CompanyNews />} />
+                                <Route path="/purchase/:symbol" element={<CompanyPurchase />} />
                                 <Route path="/" element={<Home/>}/>
+                                <Route path="*" element={<Navigate to="/" />} />
                             </Routes>
                         </div>
                     </>
@@ -43,6 +43,7 @@ function App() {
                     <Routes>
                         <Route path="/signup" element={<Signup setIsAuthenticated={setIsAuthenticated}/>}/>
                         <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated}/>}/>
+
                         <Route path="*" element={<Navigate to="/login"/>}/>
                     </Routes>
                 )}

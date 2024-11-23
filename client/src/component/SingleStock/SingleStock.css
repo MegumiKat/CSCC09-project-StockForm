@@ -1,0 +1,140 @@
+.whole {
+    display: flex;
+    margin-left: 200px;
+    flex-direction: column;
+    padding: 20px;
+    justify-content: space-between;
+}
+
+
+.single-stock-container {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: row;
+    height: 450px;
+    justify-content: space-between;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.single-stock-container:hover {
+    transform: translateY(-4px);
+}
+
+.chart-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-grow: 3;
+    width: 70%;
+    margin-right: 20px;
+}
+
+.stock-details {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    width: 30%;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-left: 20px;
+    box-sizing: border-box;
+    height: 100%;
+}
+
+.real-price {
+    flex-grow: 3;
+    height: 30%;
+}
+
+.stock-info {
+    margin-top: 20px;
+    flex-grow: 7;
+    height: 70%;
+}
+
+.recommend {
+    margin-top: 20px;
+    height: 200px;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+
+.recommend:hover {
+    transform: translateY(-4px);
+}
+
+
+
+
+
+
+.chart-toggle-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.chart-toggle-buttons button {
+    padding: 10px 20px;
+    border: 1px solid #ccc;
+    background-color: #f5f5f5;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 16px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.chart-toggle-buttons button:hover {
+    background-color: #ddd;
+}
+
+.chart-toggle-buttons button.active {
+    background-color: #007bff;
+    color: #fff;
+    border-color: #007bff;
+}
+
+.card-chart-Single {
+    width: 80%;
+    max-width: 800px;
+    margin-top: 20px;
+}
+
+
+.company-details{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.company-profile {
+    flex-grow: 1;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+    margin-right: 20px;
+}
+
+.company-profile:hover {
+    transform: translateY(-4px);
+}
+
+.company-news {
+    flex-grow: 1;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.company-news:hover {
+    transform: translateY(-4px);
+}
