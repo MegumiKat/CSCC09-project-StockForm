@@ -7,6 +7,7 @@ import Login from './component/Auth/Login.js';
 import Signup from './component/Auth/Signup.js';
 import Home from './component/Home/Home.js';
 import SingleStock from './component/SingleStock/SingleStock.js';
+import StockTrade from './component/StockTrade/StockTrade.mjs';
 import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
 
 function App() {
