@@ -3,14 +3,14 @@ import { Line } from 'react-chartjs-2';
 import axios from 'axios';
 import 'chart.js/auto';
 
-const StockAreaChart = ({ symbol }) => {
+const StockAreaChart = ({ symbol, time}) => {
     const [chartData, setChartData] = useState(null);
     const [error, setError] = useState(null);
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await axios.get(`${API_BASE_URL}/stocks/history/${symbol}?time=month`);
+                const response = await axios.get(`${API_BASE_URL}/stocks/history/${symbol}?time=${time}`);
                 const data = response.data;
 
                 const dates = data.quotes.map(quote => {
@@ -44,7 +44,7 @@ const StockAreaChart = ({ symbol }) => {
         };
 
         fetchData();
-    }, [symbol]);
+    }, [symbol,time]);
 
     if (error) return <div>Error: {error}</div>;
     if (!chartData) return <div>Loading...</div>;

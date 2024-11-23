@@ -427,7 +427,7 @@ app.post('/api/getStocks', async (req, res) => {
 
 // Define an endpoint to get stock data in given period for a given symbol
 // GET /api/stocks/history/:symbol?time=XXX
-app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
+app.get('/api/stocks/history/:symbol', async (req, res) => {
     const { symbol } = req.params;
     const { time } = req.query;
 

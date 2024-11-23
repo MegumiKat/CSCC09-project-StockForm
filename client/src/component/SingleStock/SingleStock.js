@@ -2,21 +2,18 @@ import React, {useState} from "react";
 import {useParams} from "react-router-dom";
 import "./SingleStock.css";
 import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
-import YearlyStockAreaChart from "../StockAreaChart/YearlyStockAreaChart.mjs";
-import StockDailyChart from "../StockAreaChart/StockDailyChart.mjs";
-
 const SingleStock = () => {
     const {stockCode} = useParams();
-    const [view, setView] = useState("monthly"); // Default view is monthly chart
+    const [view, setView] = useState("monthly");
 
     const renderChart = () => {
         switch (view) {
             case "daily":
-                return <StockDailyChart symbol={stockCode} selectedDate={new Date().toISOString().split("T")[0]}/>;
+                return <StockAreaChart symbol={stockCode} time={"day"}/>;
             case "monthly":
-                return <StockAreaChart symbol={stockCode}/>;
-            case "yearly":
-                return <YearlyStockAreaChart symbol={stockCode}/>;
+                return <StockAreaChart symbol={stockCode} time={"month"}/>;
+            case "weekly":
+                return <StockAreaChart symbol={stockCode} time={"week"}/>;
             default:
                 return null;
         }
@@ -34,17 +31,18 @@ const SingleStock = () => {
                             Daily
                         </button>
                         <button
+                            className={view === "weekly" ? "active" : ""}
+                            onClick={() => setView("weekly")}
+                        >
+                            Weekly
+                        </button>
+                        <button
                             className={view === "monthly" ? "active" : ""}
                             onClick={() => setView("monthly")}
                         >
                             Monthly
                         </button>
-                        <button
-                            className={view === "yearly" ? "active" : ""}
-                            onClick={() => setView("yearly")}
-                        >
-                            Yearly
-                        </button>
+
                     </div>
                     <div className="card-chart-Single">
                         {renderChart()}

@@ -15,7 +15,7 @@ function Card({stock}) {
                     <p>{stockCompanyName}</p>
                 </div>
                 <div className="card-chart">
-                    <StockAreaChart symbol={stockCode} />
+                    <StockAreaChart symbol={stockCode} time="month" />
                 </div>
             </div>
         </Link>
