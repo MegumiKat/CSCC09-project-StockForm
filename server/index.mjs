@@ -1,5 +1,6 @@
 import express from 'express';
 import {createServer} from 'https';
+import { createRequire } from 'module'; // Step 1
 import session from 'express-session';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
@@ -13,7 +14,6 @@ import validator from "validator";
 import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
-import expressWs from 'express-ws';
 import WebSocket from 'ws';
 import yahooFinance from 'yahoo-finance2';
 
@@ -24,12 +24,25 @@ import StockForUsers from './Model/StockForUsers.mjs';
 
 dotenv.config();
 
-const { app } = expressWs(express());
+const app = express();
+const require = createRequire(import.meta.url); // Step 2
+const expressWs = require('express-ws'); // Step 3
+
 const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
 finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
 app.use(express.json());
+
+const privateKey = readFileSync( 'server.key' );
+const certificate = readFileSync( 'server.crt' );
+const config = {
+    key: privateKey,
+    cert: certificate
+};
+
+const server = createServer(config,app);
+expressWs(app, server);
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -43,7 +56,9 @@ const transporter = nodemailer.createTransport({
 app.use(cors({
     origin: process.env.FRONTEND_URL,
     optionsSuccessStatus: 200,
-    credentials: true
+    credentials: true,
+    // methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    // allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.options('*', cors());
 
@@ -56,19 +71,20 @@ mongoose.connect(process.env.MONGODB_URL)
     });
 
 
-app.use(
-    session({
+    const sessionMiddleware = session({
         secret: process.env.SESSION_SECRET,
         resave: false,
         saveUninitialized: true,
         cookie: {
-            httpOnly: true, // prevent the session cookie from being read by Javascript onn the browser
-            secure: true, // prevent the cookie to be sent with http, should be set to true when https is enabled
-            maxAge:3600000, // session will expire after 1 hour of inactivity
-            samesite: 'Lax', // prevent the cookie from being sent with cross-domain requests, should be set to lax when frontend is served on different domain
+          httpOnly: true,
+          secure: true,
+          maxAge: 3600000,
+          sameSite: 'Lax',
         },
-    })
-);
+      });
+
+
+app.use(sessionMiddleware);
 
 app.use(`/oauth`, oauth);
 app.use(`/request`, request);
@@ -237,7 +253,6 @@ app.post("/api/auth/ResetPassword", checkEmail, async function (req, res) {
 app.post("/api/auth/signin", checkEmail, async function (req, res) {
     const email = req.body.email;
     const password = req.body.password;
-    console.log("Email:", email);
 
     try {
         // Use await with findOne and remove the callback
@@ -256,8 +271,6 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 
         // Set session and cookie if authentication is successful
         req.session.username = email;
-        console.log("Session username", req.session.username);
-        // console.log("Session in signin:", req.session);
         // res.setHeader(
         //     "Set-Cookie",
         //     serialize("username", email, {
@@ -323,7 +336,8 @@ app.get('/api/stock/companyNews',isAuthenticated, (req, res) => {
         if (error) {
             return res.status(500).json({ error: 'Failed to retrieve data' });
         }
-        res.status(200).json(data);
+        const limitedData = Array.isArray(data) ? data.slice(0, 5) : [];
+        res.status(200).json(limitedData);
     });
 });
 
@@ -562,66 +576,85 @@ app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
 
 
 // websocket stock trend
-// const finnhubSocket = new WebSocket(`wss://ws.finnhub.io?token=${process.env.FINNHUB_API_KEY}`);
-// finnhubSocket.addEventListener('open', function (event) {
-//     console.log('WebSocket connection opened');
-//     // finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol: 'AAPL' }));
-//     finnhubSocket.send(JSON.stringify({'type':'subscribe', 'symbol': 'BINANCE:BTCUSDT'}))
-//     // finnhubSocket.send(JSON.stringify({'type':'subscribe', 'symbol': 'IC MARKETS:1'}))
-// });
+const finnhubWs = new WebSocket(`wss://ws.finnhub.io?token=${process.env.WS_FRONTEND_KEY}`);
+const subscriptions = new Map(); // Map<symbol, Set<username>>
 
-// finnhubSocket.addEventListener('message', function (event) {
-//     console.log('Message from server:', event.data);
-// });、
+// Handle Finnhub messages centrally
+finnhubWs.on('message', (message) => {
+    const data = JSON.parse(message);
 
+    if (data.type === 'trade') {
+        data.data.forEach((trade) => {
+            const symbol = trade.s;
+            const price = trade.p;
 
-//
-// const addStocks = async () => {
-//     try {
-//
-//         const stocks = [
-//             {
-//                 stockCode: "AAPL",
-//                 user: "m2243997366@gmail.com",
-//                 buyPrice: 145.5,
-//                 volume: 10
-//             },
-//             {
-//                 stockCode: "GOOGL",
-//                 user: "m2243997366@gmail.com",
-//                 buyPrice: 2800,
-//                 volume: 5
-//             },
-//             {
-//                 stockCode: "AMZN",
-//                 user: "m2243997366@gmail.com",
-//                 buyPrice: 3400,
-//                 volume: 8
-//             }
-//         ];
-//
-//         const result = await StockForUsers.insertMany(stocks);
-//
-//         console.log("Stocks added successfully:", result);
-//     } catch (error) {
-//         console.error("Error adding stocks:", error);
-//     }
-// };
-// addStocks();
+            // Broadcast price updates to all subscribed clients for the symbol
+            if (subscriptions.has(symbol)) {
+                subscriptions.get(symbol).forEach((clientWs) => {
+                    if (clientWs.readyState === WebSocket.OPEN) {
+                        clientWs.send(JSON.stringify({ price }));
+                    }
+                });
+            }
+        });
+    }
+});
 
+finnhubWs.on('open', () => console.log('Connected to Finnhub WebSocket.'));
+finnhubWs.on('close', () => console.log('Finnhub WebSocket closed.'));
+finnhubWs.on('error', (err) => console.error('Finnhub WebSocket error:', err));
 
+// Handle WebSocket route for client connections
+app.ws('/ws/stock', (ws, req) => {
+    sessionMiddleware(req, {}, async () => {
+        console.log('WebSocket connection received');
+        const { symbol } = req.query;
+        const username = req.session.username; // Now accessible
 
-const privateKey = readFileSync( 'server.key' );
-const certificate = readFileSync( 'server.crt' );
-const config = {
-    key: privateKey,
-    cert: certificate
-};
+        if (!username) {
+          ws.send(JSON.stringify({ error: 'User not authenticated' }));
+          ws.close();
+          return;
+        }
 
-createServer(config, app).listen(PORT, function (err) {
+        // Add client WebSocket to the subscription list for the symbol
+    if (!subscriptions.has(symbol)) {
+        subscriptions.set(symbol, new Set());
+        // Subscribe Finnhub WebSocket to this symbol
+        finnhubWs.send(JSON.stringify({ type: 'subscribe', symbol }));
+    }
+    subscriptions.get(symbol).add(ws);
+
+    console.log(`User ${username} subscribed to ${symbol}`);
+    console.log('Current subscriptions:', subscriptions);
+
+    // Handle client WebSocket closure
+    ws.on('close', () => {
+        console.log(`User ${username} unsubscribed from ${symbol}`);
+        if (subscriptions.has(symbol)) {
+            const clients = subscriptions.get(symbol);
+            clients.delete(ws);
+
+            // If no clients are watching, unsubscribe from Finnhub
+            if (clients.size === 0) {
+                subscriptions.delete(symbol);
+                finnhubWs.send(JSON.stringify({ type: 'unsubscribe', symbol }));
+                console.log(`No users watching ${symbol}. Unsubscribed.`);
+            }
+        }
+    });
+    });
+});
+
+server.listen(PORT, function (err) {
     if (err) console.log(err);
     else console.log("HTTPS server on https://localhost:%s", PORT);
 });
+
+// createServer(config, app).listen(PORT, function (err) {
+//     if (err) console.log(err);
+//     else console.log("HTTPS server on https://localhost:%s", PORT);
+// });
 
 // export const server = createServer(app).listen(PORT, function (err) {
 //     if (err) console.log(err);
