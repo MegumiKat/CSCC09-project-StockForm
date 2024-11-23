@@ -8,7 +8,7 @@ const StockForUsersSchema = new mongoose.Schema({
         uppercase: true
     },
     user: {
-        type: mongoose.Schema.Types.ObjectId,
+        type: String,
         ref: 'User',
         required: true
     },
