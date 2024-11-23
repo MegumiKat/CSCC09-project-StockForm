@@ -5,6 +5,7 @@ import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
 import StockTrade from "../StockTrade/StockTrade.mjs";
 import CompanyProfile from "../CompanyProfile/CompanyProfile.mjs";
 import Recommend from "../Recommends/Recommend.mjs";
+import CompanyNews from "../Company/CompanyNews.mjs";
 
 const SingleStock = () => {
     const {stockCode} = useParams();
@@ -87,7 +88,9 @@ const SingleStock = () => {
                     <div className="company-profile">
                         <CompanyProfile symbol={stockCode}/>
                     </div>
-                    <div className="company-news">2</div>
+                    <div className="company-news">
+                        1
+                    </div>
                 </div>
             </div>
         </div>
