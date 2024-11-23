@@ -1,13 +1,28 @@
 import React, { useEffect, useState, useRef } from 'react';
 import './StockTrade.css';
+import axios from 'axios';
 const StockTrade = ({ symbol }) => {
     const [price, setPrice] = useState(null);
     const [error, setError] = useState(null);
-    const FINNHUB_API_KEY = "ct0f49pr01qkfpo5n9lgct0f49pr01qkfpo5n9m0";
+    const FINNHUB_API_KEY = process.env.REACT_APP_FINNHUB_API_KEY;
     const wsRef = useRef(null); // Ref to persist WebSocket instance across renders
+    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     useEffect(() => {
         // Initialize WebSocket connection if it doesn't already exist
+
+        const initialPrice = async () => {
+            try {
+                const response = await axios.get(`${API_BASE_URL}/stock/quote/?symbol=${symbol}`);
+                setPrice(response.data.c);
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                setError(error.message);
+            }
+        };
+
+        initialPrice();
+
         if (!wsRef.current) {
             wsRef.current = new WebSocket(`wss://ws.finnhub.io?token=${FINNHUB_API_KEY}`);
 

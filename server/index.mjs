@@ -481,7 +481,17 @@ app.get('/api/stocks/history/:symbol', async (req, res) => {
 
 
 // websocket stock trend
+// const finnhubSocket = new WebSocket(`wss://ws.finnhub.io?token=${process.env.FINNHUB_API_KEY}`);
+// finnhubSocket.addEventListener('open', function (event) {
+//     console.log('WebSocket connection opened');
+//     // finnhubSocket.send(JSON.stringify({ type: 'subscribe', symbol: 'AAPL' }));
+//     finnhubSocket.send(JSON.stringify({'type':'subscribe', 'symbol': 'BINANCE:BTCUSDT'}))
+//     // finnhubSocket.send(JSON.stringify({'type':'subscribe', 'symbol': 'IC MARKETS:1'}))
+// });
 
+// finnhubSocket.addEventListener('message', function (event) {
+//     console.log('Message from server:', event.data);
+// });
 
 
 const privateKey = readFileSync( 'server.key' );

@@ -9,6 +9,7 @@ import Home from './component/Home/Home.js';
 import SingleStock from './component/SingleStock/SingleStock.js';
 import CompanyNews from './component/Company/CompanyNews.mjs';
 import CompanyPurchase from './component/Company/CompanyPurchase.mjs';
+import StockTrade from './component/StockTrade/StockTrade.mjs';
 import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
 
 function App() {
