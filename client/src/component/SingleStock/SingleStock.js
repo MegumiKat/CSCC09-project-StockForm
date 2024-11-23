@@ -2,6 +2,9 @@ import React, {useState} from "react";
 import {useParams} from "react-router-dom";
 import "./SingleStock.css";
 import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
+import StockTrade from "../StockTrade/StockTrade.mjs";
+import CompanyProfile from "../CompanyProfile/CompanyProfile.mjs";
+import Recommend from "../Recommends/Recommend.mjs";
 
 const SingleStock = () => {
     const {stockCode} = useParams();
@@ -22,10 +25,6 @@ const SingleStock = () => {
 
     return (
         <div className="whole">
-            <div className="name">
-                <h1>this is name!</h1>
-                <p>this is code</p>
-            </div>
 
             <div className="single-stock-container">
                 <div className="chart-display">
@@ -58,7 +57,7 @@ const SingleStock = () => {
 
                 <div className="stock-details">
                     <div className="real-price">
-                        <h1>Here is the real-time price</h1>
+                        <StockTrade symbol={stockCode}/>
                     </div>
 
                     <div className="stock-info">
@@ -79,14 +78,15 @@ const SingleStock = () => {
             </div>
 
             <div className="recommend">
-                <h1>Recommends</h1>
-                <div className="recommend-list">This is recommends!</div>
+                <Recommend symbol={stockCode}/>
             </div>
 
             <div className="company-info">
 
                 <div className="company-details">
-                    <div className="company-profile">1</div>
+                    <div className="company-profile">
+                        <CompanyProfile symbol={stockCode}/>
+                    </div>
                     <div className="company-news">2</div>
                 </div>
             </div>

@@ -55,14 +55,16 @@
     height: 70%;
 }
 
-.recommend{
+.recommend {
     margin-top: 20px;
-    height: 100px;
+    height: 200px;
     background-color: #fff;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     cursor: pointer;
     transition: transform 0.2s;
 }
+
+
 .recommend:hover {
     transform: translateY(-4px);
 }
@@ -114,8 +116,25 @@
 
 .company-profile {
     flex-grow: 1;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+    margin-right: 20px;
+}
+
+.company-profile:hover {
+    transform: translateY(-4px);
 }
 
 .company-news {
     flex-grow: 1;
+    background-color: #fff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.company-news:hover {
+    transform: translateY(-4px);
 }

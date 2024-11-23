@@ -63,7 +63,6 @@ const StockTrade = ({ symbol }) => {
 
     return (
         <div className="stock-trade">
-            <h2>{symbol}</h2>
             {error ? (
                 <p className="error">{error}</p>
             ) : (
