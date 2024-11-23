@@ -11,7 +11,7 @@ const Recommend = ({ symbol }) => {
         const fetchRecommendations = async () => {
             try {
                 const response = await axios.get(
-                    `${API_BASE_URL}/stock/recommendation?symbol=${symbol}`
+                    `${API_BASE_URL}/stock/recommendation?symbol=${symbol}`, {withCredentials: true}
                 );
                 setRecommendations(response.data);
             } catch (err) {

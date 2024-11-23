@@ -44,12 +44,14 @@ const CompanyNews = ({ symbol }) => {
         setError('');
         try {
             const response = await axios.get(`${API_BASE_URL}/stock/companyNews`, {
+                withCredentials: true, // Ensures cookies are included
                 params: {
                     symbol: symbol.trim().toUpperCase(),
                     from: formattedFromDate,
                     to: formattedToDate,
                 },
             });
+            
             setNews(response.data);
         } catch (err) {
             console.error('Error fetching company news:', err);

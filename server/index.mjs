@@ -17,9 +17,11 @@ import expressWs from 'express-ws';
 import WebSocket from 'ws';
 import yahooFinance from 'yahoo-finance2';
 
+
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 import Stock from './Model/Stock.mjs';
+import StockForUsers from './Model/StockForUsers.mjs';
 
 dotenv.config();
 
@@ -63,7 +65,8 @@ app.use(
         cookie: {
             httpOnly: true, // prevent the session cookie from being read by Javascript onn the browser
             secure: true, // prevent the cookie to be sent with http, should be set to true when https is enabled
-            samesite: "none", // prevent the cookie from being sent with cross-domain requests, should be set to lax when frontend is served on different domain
+            maxAge:3600000, // session will expire after 1 hour of inactivity
+            samesite: 'Lax', // prevent the cookie from being sent with cross-domain requests, should be set to lax when frontend is served on different domain
         },
     })
 );
@@ -274,7 +277,7 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 // STOCK API
 
 // GET /api/stock/quote?symbol=XXX
-app.get('/api/stock/quote', (req, res) => {
+app.get('/api/stock/quote', isAuthenticated, (req, res) => {
     const { symbol } = req.query;
 
     if (!symbol) {
@@ -290,7 +293,7 @@ app.get('/api/stock/quote', (req, res) => {
 });
 
 // GET /api/stock/companyProfile2?symbol=XXX
-app.get('/api/stock/companyProfile2', (req, res) => {
+app.get('/api/stock/companyProfile2',isAuthenticated, (req, res) => {
     const { symbol } = req.query;
 
     if (!symbol) {
@@ -306,7 +309,7 @@ app.get('/api/stock/companyProfile2', (req, res) => {
 });
 
 // GET /api/stock/companyNews?symbol=XXX&from=YYYY-MM-DD&to=YYYY-MM-DD
-app.get('/api/stock/companyNews', (req, res) => {
+app.get('/api/stock/companyNews',isAuthenticated, (req, res) => {
    const { symbol, from, to } = req.query;
    if (!symbol) {
        return res.status(400).json({ error: 'Symbol parameter is required' });
@@ -324,7 +327,7 @@ app.get('/api/stock/companyNews', (req, res) => {
 });
 
 // GET /api/stock/earnings?symbol=XXX  Get company historical quarterly earnings surprise going back to 2000.
-app.get('/api/stock/earnings', (req, res) => {
+app.get('/api/stock/earnings',isAuthenticated, (req, res) => {
     const { symbol } = req.query;
     if (!symbol) {
         return res.status(400).json({ error: 'Symbol parameter is required' });
@@ -339,7 +342,7 @@ app.get('/api/stock/earnings', (req, res) => {
 });
 
 // GET /api/stock/news?category=XXX
-app.get('/api/stock/news', (req, res) => {
+app.get('/api/stock/news',isAuthenticated, (req, res) => {
     finnHubClient.marketNews("general",{}, (error, data, response) => {
         if (error) {
             return res.status(500).json({ error: 'Failed to retrieve data' });
@@ -349,7 +352,7 @@ app.get('/api/stock/news', (req, res) => {
 });
 
 // GET /api/stock/recommendation?symbol=XXX
-app.get('/api/stock/recommendation', (req, res) => {
+app.get('/api/stock/recommendation',isAuthenticated, (req, res) => {
     const { symbol } = req.query;
     if (!symbol) {
         return res.status(400).json({ error: 'Symbol parameter is required' });
@@ -364,7 +367,7 @@ app.get('/api/stock/recommendation', (req, res) => {
 });
 
 
-app.post('/api/getStocks', async (req, res) => {
+app.get('/api/getStocks',isAuthenticated, async (req, res) => {
     try {
         const stocks = await Stock.find();
         return res.status(200).json({ data: stocks });
@@ -429,7 +432,7 @@ app.post('/api/getStocks', async (req, res) => {
 
 // Define an endpoint to get stock data in given period for a given symbol
 // GET /api/stocks/history/:symbol?time=XXX
-app.get('/api/stocks/history/:symbol', async (req, res) => {
+app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
     const { symbol } = req.params;
     const { time } = req.query;
 
