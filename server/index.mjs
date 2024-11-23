@@ -1,5 +1,6 @@
 import express from 'express';
 import {createServer} from 'https';
+import { createRequire } from 'module'; // Step 1
 import session from 'express-session';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
@@ -13,7 +14,6 @@ import validator from "validator";
 import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
-import expressWs from 'express-ws';
 import WebSocket from 'ws';
 import yahooFinance from 'yahoo-finance2';
 
@@ -25,12 +25,25 @@ import StockForUsers from './Model/StockForUsers.mjs';
 
 dotenv.config();
 
-const { app } = expressWs(express());
+const app = express();
+const require = createRequire(import.meta.url); // Step 2
+const expressWs = require('express-ws'); // Step 3
+
 const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
 finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
 app.use(express.json());
+
+const privateKey = readFileSync( 'server.key' );
+const certificate = readFileSync( 'server.crt' );
+const config = {
+    key: privateKey,
+    cert: certificate
+};
+
+const server = createServer(config,app);
+expressWs(app, server);
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -44,7 +57,9 @@ const transporter = nodemailer.createTransport({
 app.use(cors({
     origin: process.env.FRONTEND_URL,
     optionsSuccessStatus: 200,
-    credentials: true
+    credentials: true,
+    // methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    // allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.options('*', cors());
 
@@ -57,19 +72,20 @@ mongoose.connect(process.env.MONGODB_URL)
     });
 
 
-app.use(
-    session({
+    const sessionMiddleware = session({
         secret: process.env.SESSION_SECRET,
         resave: false,
         saveUninitialized: true,
         cookie: {
-            httpOnly: true, // prevent the session cookie from being read by Javascript onn the browser
-            secure: true, // prevent the cookie to be sent with http, should be set to true when https is enabled
-            maxAge:3600000, // session will expire after 1 hour of inactivity
-            samesite: 'Lax', // prevent the cookie from being sent with cross-domain requests, should be set to lax when frontend is served on different domain
+          httpOnly: true,
+          secure: true,
+          maxAge: 3600000,
+          sameSite: 'Lax',
         },
-    })
-);
+      });
+
+
+app.use(sessionMiddleware);
 
 app.use(`/oauth`, oauth);
 app.use(`/request`, request);
@@ -81,7 +97,6 @@ app.use(function (req, res, next) {
 });
 
 const isAuthenticated = function (req, res, next) {
-    console.log("Session data:", req.session);
     if (!req.session.username) return res.status(401).end("access denied");
     next();
   };
@@ -238,7 +253,6 @@ app.post("/api/auth/ResetPassword", checkEmail, async function (req, res) {
 app.post("/api/auth/signin", checkEmail, async function (req, res) {
     const email = req.body.email;
     const password = req.body.password;
-    console.log("Email:", email);
 
     try {
         // Use await with findOne and remove the callback
@@ -257,7 +271,6 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 
         // Set session and cookie if authentication is successful
         req.session.username = email;
-        console.log("Session in signin:", req.session);
         // res.setHeader(
         //     "Set-Cookie",
         //     serialize("username", email, {
@@ -323,7 +336,8 @@ app.get('/api/stock/companyNews',isAuthenticated, (req, res) => {
         if (error) {
             return res.status(500).json({ error: 'Failed to retrieve data' });
         }
-        res.status(200).json(data);
+        const limitedData = Array.isArray(data) ? data.slice(0, 5) : [];
+        res.status(200).json(limitedData);
     });
 });
 
@@ -516,17 +530,19 @@ finnhubWs.on('close', () => console.log('Finnhub WebSocket closed.'));
 finnhubWs.on('error', (err) => console.error('Finnhub WebSocket error:', err));
 
 // Handle WebSocket route for client connections
-app.ws('/stock/:symbol', (ws, req) => {
-    const symbol = req.params.symbol;
-    const username = req.username;
+app.ws('/ws/stock', (ws, req) => {
+    sessionMiddleware(req, {}, async () => {
+        console.log('WebSocket connection received');
+        const { symbol } = req.query;
+        const username = req.session.username; // Now accessible
+    
+        if (!username) {
+          ws.send(JSON.stringify({ error: 'User not authenticated' }));
+          ws.close();
+          return;
+        }
 
-    if (!username) {
-        ws.send(JSON.stringify({ error: 'User not authenticated' }));
-        ws.close();
-        return;
-    }
-
-    // Add client WebSocket to the subscription list for the symbol
+        // Add client WebSocket to the subscription list for the symbol
     if (!subscriptions.has(symbol)) {
         subscriptions.set(symbol, new Set());
         // Subscribe Finnhub WebSocket to this symbol
@@ -552,20 +568,18 @@ app.ws('/stock/:symbol', (ws, req) => {
             }
         }
     });
+    });
 });
 
-
-const privateKey = readFileSync( 'server.key' );
-const certificate = readFileSync( 'server.crt' );
-const config = {
-    key: privateKey,
-    cert: certificate
-};
-
-createServer(config, app).listen(PORT, function (err) {
+server.listen(PORT, function (err) {
     if (err) console.log(err);
     else console.log("HTTPS server on https://localhost:%s", PORT);
 });
+
+// createServer(config, app).listen(PORT, function (err) {
+//     if (err) console.log(err);
+//     else console.log("HTTPS server on https://localhost:%s", PORT);
+// });
 
 // export const server = createServer(app).listen(PORT, function (err) {
 //     if (err) console.log(err);
