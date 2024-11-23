@@ -37,8 +37,8 @@ function App() {
                     <Routes>
                         <Route path="/signup" element={<Signup setIsAuthenticated={setIsAuthenticated}/>}/>
                         <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated}/>}/>
-                        <Route path="/news/:symbol" element={<CompanyNews />} /> {/* Route with URL parameter */}
-                        <Route path="/purchase/:symbol" element={<CompanyPurchase />} />
+                        <Route path="/news/:symbol" element={<CompanyNews symbol={"AMZN"}/>} /> 
+                        <Route path="/purchase/:symbol" element={<CompanyPurchase symbol={"APPL"}/>} />
                         <Route path="*" element={<Navigate to="/login"/>}/>
                     </Routes>
                 )}
