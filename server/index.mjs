@@ -420,14 +420,13 @@ app.post('/api/getStocks', async (req, res) => {
 //
 // fetchAndSaveCompanies();
 
-// Define an endpoint to get monthly stock data
 app.get('/api/stocks/:symbol/monthly', async (req, res) => {
     const { symbol } = req.params;
 
     try {
         const now = new Date();
         const oneMonthAgo = new Date();
-        oneMonthAgo.setMonth(now.getMonth() - 1); // One month before today
+        oneMonthAgo.setMonth(now.getMonth() - 1);
 
         // Fetch one month of daily stock data
         const options = {
@@ -453,6 +452,80 @@ app.get('/api/stocks/:symbol/monthly', async (req, res) => {
         res.status(500).json({ error: 'Failed to fetch stock data' });
     }
 });
+
+app.get('/api/stocks/:symbol/yearly', async (req, res) => {
+    const { symbol } = req.params;
+
+    try {
+        const now = new Date();
+        const oneYearAgo = new Date();
+        oneYearAgo.setFullYear(now.getFullYear() - 1);
+
+        const options = {
+            period1: oneYearAgo.toISOString().split('T')[0],
+            period2: now.toISOString().split('T')[0],
+            interval: '1d',
+        };
+
+        const result = await yahooFinance.chart(symbol, options);
+
+        const formattedData = result.quotes.map(quote => ({
+            date: quote.date,
+            open: quote.open,
+            high: quote.high,
+            low: quote.low,
+            close: quote.close,
+            volume: quote.volume,
+        }));
+
+        res.json({ quotes: formattedData });
+    } catch (error) {
+        console.error('Error fetching stock data:', error);
+        res.status(500).json({ error: 'Failed to fetch stock data' });
+    }
+});
+
+
+app.get('/api/stocks/:symbol/daily', async (req, res) => {
+    const { symbol } = req.params;
+    const { date } = req.query;
+
+    if (!date) {
+        return res.status(400).json({ error: 'Date query parameter is required (format: YYYY-MM-DD).' });
+    }
+
+    try {
+        // Fetch stock data for the specific day
+        const options = {
+            period1: date,
+            period2: date,
+            interval: '1d',
+        };
+
+        const result = await yahooFinance.chart(symbol, options);
+
+        if (!result || !result.quotes || result.quotes.length === 0) {
+            return res.status(404).json({ error: 'No data available for the specified date.' });
+        }
+
+        const quote = result.quotes[0];
+        const formattedData = {
+            date: quote.date,
+            open: quote.open,
+            high: quote.high,
+            low: quote.low,
+            close: quote.close,
+            volume: quote.volume,
+        };
+
+        res.json(formattedData);
+    } catch (error) {
+        console.error('Error fetching stock data:', error);
+        res.status(500).json({ error: 'Failed to fetch stock data' });
+    }
+});
+
+
 
 // websocket stock trend
 // Create a map to track client subscriptions
