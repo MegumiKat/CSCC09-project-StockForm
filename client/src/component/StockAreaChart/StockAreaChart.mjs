@@ -15,7 +15,17 @@ const StockAreaChart = ({ symbol, time}) => {
 
                 const dates = data.quotes.map(quote => {
                     const date = new Date(quote.date);
-                    return `${date.getMonth() + 1}/${date.getDate()}`;
+                    if (time === 'month') {
+                        // Show only MM/DD for 'month'
+                        return `${date.getMonth() + 1}/${date.getDate()}`;
+                    } else if (time === 'week') {
+                        // Show MM/DD HH:mm for 'week'
+                        return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+                    } else if (time === 'day') {
+                        // Show HH:mm for 'day'
+                        return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+                    }
+                    return date.toLocaleString(); // Fallback to default format
                 });
                 const prices = data.quotes.map(quote => quote.close);
 
@@ -57,7 +67,8 @@ const StockAreaChart = ({ symbol, time}) => {
                     responsive: true,
                     scales: {
                         x: {
-                            title: {display: true, text: 'Date'},
+                            title: {display: true, 
+                                text: time === 'day' ? `Date: ${new Date().getMonth() + 1}/${new Date().getDate()}` : 'Date',},
                         },
                         y: {
                             title: {display: true, text: 'Price (USD)'},
