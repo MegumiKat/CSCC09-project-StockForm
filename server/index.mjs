@@ -17,7 +17,6 @@ import finnhub from 'finnhub';
 import WebSocket from 'ws';
 import yahooFinance from 'yahoo-finance2';
 
-
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 import Stock from './Model/Stock.mjs';
@@ -97,6 +96,7 @@ app.use(function (req, res, next) {
 });
 
 const isAuthenticated = function (req, res, next) {
+    // console.log("Session data:", req.session);
     if (!req.session.username) return res.status(401).end("access denied");
     next();
   };
@@ -396,6 +396,81 @@ app.get('/api/getStocks',isAuthenticated, async (req, res) => {
         res.status(500).send('Error fetching stocks');
     }
 });
+
+
+app.get('/api/getUserStocks/', isAuthenticated, async (req, res) => {
+    try {
+        const userId = req.session.username;
+
+        if (!userId) {
+            return res.status(400).json({ error: 'User ID is required' });
+        }
+
+        const userStocks = await StockForUsers.find({ user: userId });
+        // console.log("User stocks:", userStocks);
+
+        if (!userStocks.length) {
+            return res.status(404).json({ error: 'No stocks found for this user.' });
+        }
+
+        return res.status(200).json({ data: userStocks });
+    } catch (error) {
+        console.error('Error fetching user stocks:', error);
+        res.status(500).send('Error fetching user stocks');
+    }
+});
+
+
+app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
+    try {
+        const username = req.session.username;
+
+        const user = await UserModel.findOne({ email: username });
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found.' });
+        }
+
+        const userInfo = {
+            email: user.email,
+            userName: user.userName,
+            account: user.account,
+            password: user.password
+        };
+
+        res.status(200).json({ data: userInfo });
+    } catch (error) {
+        console.error('Error fetching user info:', error);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+// app.get('/api/user/financials', isAuthenticated, async (req, res) => {
+//     try {
+//         const userId = req.session.username;
+//         if (!userId) {
+//             return res.status(400).json({ error: 'User ID is required' });
+//         }
+//         const userStocks = await StockForUsers.find({ user: userId });
+//         const totalSpent = userStocks.reduce((sum, stock) => sum + stock.buyPrice * stock.volume, 0);
+//         const user = await UserModel.findOne({ email: userId });
+//         if (!user) {
+//             return res.status(404).json({ error: 'User not found.' });
+//         }
+//         const remainingBalance = user.account - totalSpent;
+//         user.account = remainingBalance;
+//         await user.save();
+//         res.status(200).json({
+//             data: {
+//                 totalSpent: totalSpent.toFixed(2),
+//                 remainingBalance: remainingBalance.toFixed(2),
+//             },
+//         });
+//     } catch (error) {
+//         console.error('Error calculating or updating user financials:', error);
+//         res.status(500).json({ error: 'Internal server error' });
+//     }
+// });
 
 // async function getHistoricalData(symbol) {
 //     const result = await yahooFinance.historical(symbol, { period1: '2024-11-01', period2: '2024-11-07' });

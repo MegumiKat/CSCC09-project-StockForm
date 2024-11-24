@@ -1,5 +1,3 @@
-// UserProfile.mjs
-
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './UserProfile.css';
@@ -8,17 +6,10 @@ const UserProfile = () => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
     const [editing, setEditing] = useState(false);
-    const [formData, setFormData] = useState({ name: '', email: '' });
+    const [formData, setFormData] = useState({ userName: '', email: '' });
 
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
-
-    const mockUser = {
-        name: 'Ryan Zhang',
-        email: 'ryan@gmail.com',
-        joined: 'March 2020',
-    };
 
     useEffect(() => {
         fetchUserProfile();
@@ -26,15 +17,14 @@ const UserProfile = () => {
 
     const fetchUserProfile = async () => {
         try {
-            const response = await axios.get(`${API_BASE_URL}/account/profile`);
-            setUser(response.data);
-            setFormData({ name: response.data.name, email: response.data.email });
+            const response = await axios.get(`${API_BASE_URL}/UserInfo`, { withCredentials: true });
+            const userData = response.data.data;
+            setUser(userData);
+            setFormData({ userName: userData.userName, email: userData.email });
             setLoading(false);
         } catch (err) {
             console.error('Error fetching user profile:', err);
-            setError('Failed to load user profile. Displaying mock data.');
-            setUser(mockUser);
-            setFormData({ name: mockUser.name, email: mockUser.email });
+            setError('Failed to load user profile.');
             setLoading(false);
         }
     };
@@ -45,101 +35,74 @@ const UserProfile = () => {
     };
 
     const handleSave = async () => {
-        if (!formData.name.trim() || !formData.email.trim()) {
+        if (!formData.userName.trim() || !formData.email.trim()) {
             setError('Name and Email cannot be empty.');
             return;
         }
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setError('Please enter a valid email address.');
-            return;
-        }
-
         try {
-            const response = await axios.post(`${API_BASE_URL}/account/profile`, formData);
-            setUser(response.data);
+            const response = await axios.post(`${API_BASE_URL}/UserInfo/update`, formData, { withCredentials: true });
+            setUser(response.data.data);
             setEditing(false);
             setError('');
-            setSuccess('Profile updated successfully.');
         } catch (err) {
             console.error('Error updating profile:', err);
             setError('Failed to update profile.');
-            setSuccess('');
         }
     };
 
     if (loading) {
         return (
-            <div className="user-profile-container">
-                <p>Loading user profile...</p>
-                <div className="spinner"></div> 
+            <div className="user-profile">
+                <p>Loading...</p>
             </div>
         );
     }
 
     if (!user) {
         return (
-            <div className="user-profile-container">
-                <h2>User Profile</h2>
-                {error ? <p className="error-message">{error}</p> : <p>No user data available.</p>}
+            <div className="user-profile">
+                <div className="error-message">{error || 'No user data available.'}</div>
             </div>
         );
     }
 
     return (
-        <div className="user-profile-container">
-            <h2>User Profile</h2>
-            {error && <p className="error-message">{error}</p>}
-            {success && <p className="success-message">{success}</p>}
+        <div className="user-profile">
+            {error && <div className="error-message">{error}</div>}
             {editing ? (
-                <div className="profile-edit-form">
-                    <div className="profile-item">
-                        <label htmlFor="name">Name:</label>
+                <div className="profile-form">
+                    <label>
+                        Name:
                         <input
                             type="text"
-                            id="name"
-                            name="name"
-                            value={formData.name}
+                            name="userName"
+                            value={formData.userName}
                             onChange={handleChange}
                         />
-                    </div>
-                    <div className="profile-item">
-                        <label htmlFor="email">Email:</label>
+                    </label>
+                    <label>
+                        Email:
                         <input
                             type="email"
-                            id="email"
                             name="email"
                             value={formData.email}
                             onChange={handleChange}
                         />
-                    </div>
-                    <div className="button-group">
-                        <button onClick={handleSave} className="save-button">Save</button>
-                        <button onClick={() => { setEditing(false); setError(''); setSuccess(''); }} className="cancel-button">Cancel</button>
-                    </div>
+                    </label>
+                    <button className={"profile-button"} onClick={handleSave}>Save</button>
+                    <button className={"profile-button"} onClick={() => setEditing(false)}>Cancel</button>
                 </div>
             ) : (
-                <div className="profile-display">
-                    <div className="profile-item">
-                        <span className="profile-label">Name:</span>
-                        <span className="profile-value">{user.name}</span>
-                    </div>
-                    <div className="profile-item">
-                        <span className="profile-label">Email:</span>
-                        <span className="profile-value">{user.email}</span>
-                    </div>
-                    <div className="profile-item">
-                        <span className="profile-label">Joined:</span>
-                        <span className="profile-value">{user.joined}</span>
-                    </div>
-                    <button onClick={() => setEditing(true)} className="edit-button">Edit Profile</button>
+                <div className="profile-info">
+                    <p><strong>Name:</strong> {user.userName}</p>
+                    <p><strong>Email:</strong> {user.email}</p>
+                    <p><strong>Account Balance:</strong> ${user.account.toFixed(2)}</p>
+                    <button className={"profile-button"} onClick={() => setEditing(true)}>Edit</button>
                 </div>
             )}
         </div>
     );
-
 };
 
 export default UserProfile;
-

@@ -3,13 +3,10 @@ import axios from 'axios';
 import './CurrentAsset.css';
 
 const CurrentAssets = () => {
-    const [assets, setAssets] = useState(null);
+    const [assets, setAssets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [editing, setEditing] = useState(false);
-    const [formData, setFormData] = useState({ bankBalance: '', investments: '' });
 
-    // CHANGE IT!!!
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     useEffect(() => {
@@ -18,9 +15,27 @@ const CurrentAssets = () => {
 
     const fetchAssets = async () => {
         try {
-            const response = await axios.get(`${API_BASE_URL}/account/assets`);
-            setAssets(response.data);
-            setFormData({ bankBalance: response.data.bankBalance, investments: response.data.investments });
+
+            const response = await axios.get(`${API_BASE_URL}/getUserStocks/`, { withCredentials: true });
+            const userStocks = response.data.data;
+
+            const updatedAssets = await Promise.all(
+                userStocks.map(async (asset) => {
+                    try {
+                        const symbol = asset.stockCode;
+                        const quoteResponse = await axios.get(`${API_BASE_URL}/stock/quote/?symbol=${symbol}`, { withCredentials: true });
+                        const currentPrice = quoteResponse.data.c;
+                        const profit = (currentPrice - asset.buyPrice) * asset.volume;
+
+                        return { ...asset, currentPrice, currentProfit: profit.toFixed(2) };
+                    } catch (err) {
+                        console.error(`Error fetching price for ${asset.stockCode}:`, err);
+                        return { ...asset, currentPrice: 'N/A', currentProfit: 'Error' };
+                    }
+                })
+            );
+
+            setAssets(updatedAssets);
             setLoading(false);
         } catch (err) {
             console.error('Error fetching current assets:', err);
@@ -29,80 +44,46 @@ const CurrentAssets = () => {
         }
     };
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
-    };
-
-    const handleSave = async () => {
-        if (!formData.bankBalance || !formData.investments) {
-            setError('Please fill in all fields.');
-            return;
-        }
-
-        try {
-            const response = await axios.post(`${API_BASE_URL}/account/assets`, formData);
-            setAssets(response.data);
-            setEditing(false);
-            setError('');
-        } catch (err) {
-            console.error('Error updating assets:', err);
-            setError('Failed to update assets.');
-        }
-    };
-
     if (loading) {
         return <div className="current-assets-container"><p>Loading current assets...</p></div>;
     }
 
-    if (!assets) {
-      return (
-          <div className="asset-container">
-              <h2>Asset</h2>
-              {error ? <p className="error-message">{error}</p> : <p>No asset available.</p>}
-          </div>
-      );
+    if (!assets.length) {
+        return (
+            <div className="asset-container">
+                <h2>Assets</h2>
+            </div>
+        );
     }
+
     return (
         <div className="current-assets-container">
-            <h2>Current Assets</h2>
-            {error && <p className="error-message">{error}</p>}
-            {editing ? (
-                <div className="assets-edit-form">
-                    <div className="asset-item">
-                        <label>Bank Balance:</label>
-                        <input
-                            type="text"
-                            name="bankBalance"
-                            value={formData.bankBalance}
-                            onChange={handleChange}
-                        />
-                    </div>
-                    <div className="asset-item">
-                        <label>Investments:</label>
-                        <input
-                            type="text"
-                            name="investments"
-                            value={formData.investments}
-                            onChange={handleChange}
-                        />
-                    </div>
-                    <button onClick={handleSave}>Save</button>
-                    <button onClick={() => setEditing(false)}>Cancel</button>
+            <div className="assets-display">
+                <div className="asset-row header">
+                    <span>Index</span>
+                    <span>Stock Code</span>
+                    <span>Buy Price</span>
+                    <span>Volume</span>
+                    <span>Current Price</span>
+                    <span>Profit</span>
                 </div>
-            ) : (
-                <div className="assets-display">
-                    <div className="asset-item">
-                        <span className="asset-label">Bank Balance:</span>
-                        <span className="asset-value">{assets.bankBalance}</span>
+                {assets.map((asset, index) => (
+                    <div key={index} className="asset-row">
+                        <span>{index + 1}</span>
+                        <span className="stock-code">{asset.stockCode}</span>
+                        <span>{asset.buyPrice}</span>
+                        <span>{asset.volume}</span>
+                        <span>{asset.currentPrice}</span>
+                        <span
+                            className={`profit ${
+                                parseFloat(asset.currentProfit) > 0 ? 'positive' : 'negative'
+                            }`}
+                        >
+                            {asset.currentProfit}
+                        </span>
                     </div>
-                    <div className="asset-item">
-                        <span className="asset-label">Investments:</span>
-                        <span className="asset-value">{assets.investments}</span>
-                    </div>
-                    <button onClick={() => setEditing(true)}>Edit Assets</button>
-                </div>
-            )}
+                ))}
+            </div>
         </div>
     );
 };
