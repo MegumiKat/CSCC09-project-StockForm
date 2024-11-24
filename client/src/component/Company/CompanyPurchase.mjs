@@ -52,10 +52,11 @@ const CompanyPurchase = ({ symbol }) => {
 
         try {
             // Replace with your actual backend endpoint for purchasing
-            const response = await axios.post(`${API_BASE_URL}/account/purchases`, {
+            const response = await axios.post(`${API_BASE_URL}/stock/purchase`, {
                 symbol: symbol.trim().toUpperCase(),
-                quantity: parseInt(quantity, 10),
+                volume: parseInt(quantity, 10),
             }, {
+                withCredentials: true,
                 headers: {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`, // Assuming JWT is stored in localStorage
                 },
