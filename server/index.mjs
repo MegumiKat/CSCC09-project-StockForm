@@ -288,6 +288,11 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
     }
 });
 
+// STOCK BUY AND SELL
+
+const stock = await StockForUsers.findOne({ stockCode: "AMZN"});
+console.log(stock.user);
+
 // STOCK API
 
 // GET /api/stock/quote?symbol=XXX
