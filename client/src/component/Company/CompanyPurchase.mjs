@@ -54,7 +54,7 @@ const CompanyPurchase = ({ symbol }) => {
             // Replace with your actual backend endpoint for purchasing
             const response = await axios.post(`${API_BASE_URL}/stock/purchase`, {
                 symbol: symbol.trim().toUpperCase(),
-                volume: parseInt(quantity, 10),
+                volume: parseFloat(quantity),
             }, {
                 withCredentials: true,
                 headers: {
