@@ -2,7 +2,6 @@ import React, {useState, useCallback} from "react";
 import "./Login.css";
 
 import Box from "@mui/material/Box";
-import Links from "@mui/material/Link";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
@@ -13,7 +12,7 @@ import {useRouter} from "../routes/user-router";
 import {Iconify} from "../iconify/iconify.js";
 import axios from "axios";
 
-import {Link, useNavigate} from "react-router-dom";
+import {Link} from "react-router-dom";
 
 export function Login({ setIsAuthenticated }) {
     const router = useRouter();
@@ -58,7 +57,7 @@ export function Login({ setIsAuthenticated }) {
         } finally {
             setLoading(false);
         }
-    }, [router, email, password]);
+    }, [API_BASE_URL, setIsAuthenticated, router, email, password]);
 
     const renderForm = (
         <Box className="login-form">

@@ -25,7 +25,7 @@ const CurrentAssets = () => {
                         const symbol = asset.stockCode;
                         const quoteResponse = await axios.get(`${API_BASE_URL}/stock/quote/?symbol=${symbol}`, { withCredentials: true });
                         const currentPrice = quoteResponse.data.c;
-                        const profit = (currentPrice - asset.buyPrice) * asset.volume;
+                        const profit = currentPrice * asset.volume - asset.totalCost;
 
                         return { ...asset, currentPrice, currentProfit: profit.toFixed(2) };
                     } catch (err) {
@@ -62,7 +62,7 @@ const CurrentAssets = () => {
                 <div className="asset-row header">
                     <span>Index</span>
                     <span>Stock Code</span>
-                    <span>Buy Price</span>
+                    <span>Total Cost</span>
                     <span>Volume</span>
                     <span>Current Price</span>
                     <span>Profit</span>
@@ -71,7 +71,7 @@ const CurrentAssets = () => {
                     <div key={index} className="asset-row">
                         <span>{index + 1}</span>
                         <span className="stock-code">{asset.stockCode}</span>
-                        <span>{asset.buyPrice}</span>
+                        <span>{asset.totalCost}</span>
                         <span>{asset.volume}</span>
                         <span>{asset.currentPrice}</span>
                         <span
