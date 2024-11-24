@@ -4,7 +4,6 @@ const StockForUsersSchema = new mongoose.Schema({
     stockCode: {
         type: String,
         required: true,
-        unique: true,
         uppercase: true
     },
     user: {

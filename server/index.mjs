@@ -331,7 +331,7 @@ app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
         const newAccountBalance = userAccount.account - totalCost;
         await UserModel.updateOne({ email: user }, { account: newAccountBalance });
 
-        const newStock = await StockForUsers.findOne({ user: user, stockCode: symbol });
+        const newStock = await StockForUsers.findOne({stockCode: symbol, user: user});
         if (newStock) {
             newStock.volume += volume;
             newStock.totalCost += totalCost;
