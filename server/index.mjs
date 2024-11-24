@@ -290,8 +290,126 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 
 // STOCK BUY AND SELL
 
-const stock = await StockForUsers.findOne({ stockCode: "AMZN"});
-console.log(stock.user);
+app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
+
+    const { symbol, volume } = req.body;
+    const user = req.username;
+
+    if (!symbol || !volume) {
+        return res.status(400).json({ error: 'Symbol, buyPrice, and volume are required' });
+    }
+
+    try {
+
+        const buyPrice = await new Promise((resolve, reject) => {
+            finnHubClient.quote(symbol, (error, data) => {
+                if (error) return reject('Failed to retrieve stock price');
+                resolve(data.c); // 'c' is the current price
+            });
+        });
+
+        const stock = await Stock.findOne ({ stockCode: symbol });
+        if (!stock) {
+            return res.status(404).json({ error: 'Stock not found' });
+        }
+
+        if (stock.Property !== "global" && stock.Property !== "user") {
+            return res.status(400).json({ error: 'Stock is not available for purchase' });
+        }
+
+        const totalCost = buyPrice * volume;
+
+        const userAccount = await UserModel.findOne({ email: user });
+        if (!userAccount) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        if (userAccount.account < totalCost) {
+            return res.status(400).json({ error: 'Insufficient funds' });
+        }
+
+        const newAccountBalance = userAccount.account - totalCost;
+        await UserModel.updateOne({ email: user }, { account: newAccountBalance });
+
+        const newStock = await StockForUsers.findOne({ user: user, stockCode: symbol });
+        if (newStock) {
+            newStock.volume += volume;
+            newStock.totalCost += totalCost;
+            await newStock.save();
+        } else {
+            await StockForUsers.create({ user: user, stockCode: symbol, totalCost, volume });
+        }
+
+        res.status(200).json({ message: 'Stock purchased successfully' });
+
+    } catch (error) {
+        console.error('Error purchasing stock:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
+
+    const { symbol, volume } = req.body;
+    const user = req.username;
+
+    if (!symbol || !volume) {
+        return res.status(400).json({ error: 'Symbol and volume are required' });
+    }
+
+    try {
+
+        const sellPrice = await new Promise((resolve, reject) => {
+            finnHubClient.quote(symbol, (error, data) => {
+                if (error) return reject('Failed to retrieve stock price');
+                resolve(data.c); // 'c' is the current price
+            });
+        }
+        );
+
+        const stock = await Stock.findOne ({ stockCode: symbol });
+        if (!stock) {
+            return res.status(404).json({ error: 'Stock not found' });
+        }
+
+        if (stock.Property !== "global" && stock.Property !== "user") {
+            return res.status(400).json({ error: 'Stock is not available for purchase' });
+        }
+
+        const userStock = await StockForUsers.findOne({ user: user, stockCode: symbol });
+        if (!userStock) {
+            return res.status(404).json({ error: 'Stock not found' });
+        }
+
+        if (userStock.volume < volume) {
+            return res.status(400).json({ error: 'Insufficient stock volume' });
+        }
+
+        const totalSale = sellPrice * volume;
+        const userAccount = await UserModel.findOne({ email: user });
+        const newAccountBalance = userAccount.account + totalSale;
+        await UserModel.updateOne({
+            email: user
+        }, {
+            account: newAccountBalance
+        });
+
+        if (userStock.volume === volume) {
+            await userStock.deleteOne();
+        }
+        else {
+            userStock.volume -= volume;
+            userStock.totalCost -= totalSale;
+            await userStock.save();
+        }
+
+        res.status(200).json({ message: 'Stock sold successfully' });
+
+    } catch (error) {
+        console.error('Error selling stock:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
 
 // STOCK API
 

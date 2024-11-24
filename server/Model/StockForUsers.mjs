@@ -12,7 +12,7 @@ const StockForUsersSchema = new mongoose.Schema({
         ref: 'User',
         required: true
     },
-    buyPrice: {
+    totalCost: {
         type: Number,
         required: true
     },

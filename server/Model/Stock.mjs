@@ -15,6 +15,11 @@ const stockSchema = new mongoose.Schema({
     stockCompanyLogo: {
         type: String,
         required: true
+    },
+    Property:{
+        type: String,
+        default: "global",
+        required: true
     }
 });
 
