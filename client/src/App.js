@@ -25,25 +25,24 @@ function App() {
             <div className="App">
                 {isAuthenticated ? (
                     <>
-                        <Sidebar/>
+                        <Sidebar setIsAuthenticated={setIsAuthenticated} />
                         <div className="content">
                             <Routes>
-                                <Route path="/favourites" element={<Favourites/>}/>
-                                <Route path="/account/*" element={<Account/>}/>
+                                <Route path="/favourites" element={<Favourites />} />
+                                <Route path="/account/*" element={<Account />} />
                                 <Route path="/singleStock/:stockCode" element={<SingleStock />} />
                                 <Route path="/news/:symbol" element={<CompanyNews />} />
                                 <Route path="/purchase/:symbol" element={<CompanyPurchase />} />
-                                <Route path="/" element={<Home/>}/>
+                                <Route path="/" element={<Home />} />
                                 <Route path="*" element={<Navigate to="/" />} />
                             </Routes>
                         </div>
                     </>
                 ) : (
                     <Routes>
-                        <Route path="/signup" element={<Signup setIsAuthenticated={setIsAuthenticated}/>}/>
-                        <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated}/>}/>
-
-                        <Route path="*" element={<Navigate to="/login"/>}/>
+                        <Route path="/signup" element={<Signup setIsAuthenticated={setIsAuthenticated} />} />
+                        <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated} />} />
+                        <Route path="*" element={<Navigate to="/login" replace />} />
                     </Routes>
                 )}
             </div>

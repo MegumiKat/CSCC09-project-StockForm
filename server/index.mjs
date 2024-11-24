@@ -288,7 +288,21 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
     }
 });
 
-// STOCK BUY AND SELL
+
+app.post('/api/logout', (req, res) => {
+    if (req.session) {
+        req.session.destroy((err) => {
+            if (err) {
+                console.error('Error destroying session:', err);
+                return res.status(500).json({ error: 'Failed to log out. Please try again.' });
+            }
+            res.clearCookie('connect.sid');
+            return res.status(200).json({ message: 'Logged out successfully.' });
+        });
+    } else {
+        return res.status(400).json({ error: 'No active session found.' });
+    }
+});
 
 app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
 
