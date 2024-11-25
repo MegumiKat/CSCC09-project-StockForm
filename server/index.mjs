@@ -21,6 +21,8 @@ import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 import Stock from './Model/Stock.mjs';
 import StockForUsers from './Model/StockForUsers.mjs';
+import FavouriteStock from './Model/FavouriteStock.mjs';
+import ChatMessage from './Model/ChatMessage.mjs';
 
 dotenv.config();
 
@@ -79,7 +81,7 @@ mongoose.connect(process.env.MONGODB_URL)
           httpOnly: true,
           secure: true,
           maxAge: 3600000,
-          sameSite: 'Lax',
+          sameSite: 'lax',
         },
       });
 
@@ -425,6 +427,82 @@ app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
     }
 });
 
+// FAVOURITE STOCKS
+
+app.post('/api/stock/favourites', isAuthenticated, async (req, res) => {
+    const { symbol } = req.body;
+    if (!symbol) {
+        return res.status(400).json({ error: 'Symbol is required' });
+    }
+
+    
+    try {
+        const result = await yahooFinance.quote(symbol);
+        if (!result) {
+            return res.status(404).json({ error: 'Stock not found' });
+        }
+        const companyName = result.longName || result.shortName || "Unknown company name";
+
+        const stock = await Stock.findOne ({ stockCode: symbol });
+        if (!stock) {
+            await Stock.create({ stockCode: symbol, stockCompanyName: companyName });
+        }
+        const user = req.username;
+        const favouriteStock = await FavouriteStock.findOne({ stockCode: symbol});
+        if (!favouriteStock) {
+            await FavouriteStock.create({ stockCode: symbol,stockCompanyName: companyName, subscriptionUsers: [user] });
+        }else{
+            if (!favouriteStock.subscriptionUsers.includes(user)) {
+                favouriteStock.subscriptionUsers.push(user);
+                await favouriteStock.save();
+            }
+        }
+
+        res.status(200).json({ message: 'Added to favourites successfully' });
+    } catch (error) {
+        console.error('Error adding to favourites:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+app.delete('/api/stock/favourites', isAuthenticated, async (req, res) => {
+    const { symbol } = req.body;
+    if (!symbol) {
+        return res.status(400).json({ error: 'Symbol is required' });
+    }
+    try {
+        const favouriteStock = await FavouriteStock .findOne({ stockCode: symbol });
+        if (!favouriteStock) {
+            return res.status(404).json({ error: 'Stock not found' });
+        }
+        const user = req.username;
+        if (!favouriteStock.subscriptionUsers.includes(user)) {
+            return res.status(400).json({ error: 'Stock not in favourites' });
+        }
+        favouriteStock.subscriptionUsers = favouriteStock.subscriptionUsers.filter((u) => u !== user);
+        await favouriteStock.save();
+        res.status(200).json({ message: 'Removed from favourites successfully' });
+    } catch (error) {
+        console.error('Error removing from favourites:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+app.get('/api/stock/favourites', isAuthenticated, async (req, res) => {
+    try {
+        const user = req.username;
+        const favouriteStocks = await FavouriteStock.find({ subscriptionUsers: user });
+        if (!favouriteStocks.length) {
+            return res.status(404).json({ error: 'No favourite stocks found' });
+        }
+        res.status(200).json({ data: favouriteStocks });
+    } catch (error) {
+        console.error('Error fetching favourite stocks:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+
 // STOCK API
 
 // GET /api/stock/quote?symbol=XXX
@@ -553,6 +631,8 @@ app.get('/api/getUserStocks/', isAuthenticated, async (req, res) => {
 });
 
 
+
+
 app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
@@ -614,10 +694,10 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
 
 
 // const companySymbols = [
-//     'GOOGL', 'AMZN', 'MSFT', 'TSLA', 'FB', 'NVDA', 'V', 'JPM', 'JNJ',
+//     'AAPL','GOOGL', 'AMZN', 'MSFT', 'TSLA', 'FB', 'NVDA', 'V', 'JPM', 'JNJ',
 //     'WMT', 'PG', 'DIS', 'MA', 'HD', 'VZ', 'UNH', 'PYPL', 'NFLX', 'ADBE'
 // ];
-//
+
 // async function fetchAndSaveCompanies() {
 //     console.log("start...");
 //     for (const symbol of companySymbols) {
@@ -628,21 +708,20 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
 //                         console.error(`拿不到数据: ${symbol}`, error);
 //                         return reject(error);
 //                     }
-//
+
 //                     console.log(`拿到了: ${data.name}`);
 //                     const company = new Stock({
 //                         stockCode: data.ticker,
 //                         stockCompanyName: data.name,
-//                         stockCompanyLogo: data.logo
 //                     });
-//
+
 //                     try {
 //                         await company.save();
 //                         console.log(`保存了: ${data.name}`);
 //                     } catch (dbError) {
-//                         console.error(‘没保存: ${data.name}`, dbError);
+//                         console.error(`没保存: ${data.name}`, dbError);
 //                     }
-//
+
 //                     resolve();
 //                 });
 //             });
@@ -650,11 +729,11 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
 //             console.error(`${symbol}错误`, error);
 //         }
 //     }
-//
+
 //     console.log('所有保存');
 //     mongoose.connection.close();
 // }
-//
+
 // fetchAndSaveCompanies();
 
 // Define an endpoint to get stock data in given period for a given symbol
@@ -780,6 +859,82 @@ app.ws('/ws/stock', (ws, req) => {
             }
         }
     });
+    });
+});
+
+// websocket real time chatting with friends
+
+const chatConnections = new Map(); // Map<username, WebSocket>
+
+app.ws('/ws/chat', (ws, req) => {
+
+    sessionMiddleware(req, {}, async () => {
+
+        const username = req.session.username; // Now accessible
+        if (!username) {
+            ws.send(JSON.stringify({ error: 'User not authenticated' }));
+            ws.close();
+            return;
+        }
+
+        chatConnections.set(username, ws);
+
+        console.log(`User ${username} connected to chat`);
+
+        const offlineMessages = await ChatMessage.find({ recipient: username, status: 'pending' });
+        offlineMessages.forEach( async (message) => {
+            ws.send(
+                JSON.stringify({
+                    sender: message.sender,
+                    message: message.message,
+                    timestamp: message.timestamp,
+                })
+            );
+            message.status = 'delivered';
+            await message.save();
+        });
+
+        ws.on('message', async (message) => {
+            try{
+                const data = JSON.parse(message);
+                if(data.type !== 'message'){
+                    console.log("Invalid message type:", data.type);
+                    return;
+                }
+                const recipient = data.recipient;
+                const messageText = data.message;
+
+                if (!recipient || !messageText) {
+                    ws.send(JSON.stringify({ error: 'Recipient and message are required' }));
+                    return;
+                }
+
+                if (!chatConnections.has(recipient)) {
+                    await ChatMessage.create({
+                        recipient,
+                        sender: username,
+                        message: messageText,
+                        timestamp: new Date(),
+                        status: 'pending',
+                    });
+                } else {
+                    chatConnections.get(recipient).send(
+                        JSON.stringify({
+                            sender: username,
+                            message: messageText,
+                            timestamp: new Date(),
+                        })
+                    );
+                }
+            }catch (error) {
+                console.log("Error sending message:", error);
+            }
+        });
+
+        ws.on('close', () => {
+            chatConnections.delete(username);
+            console.log(`User ${username} disconnected from chat`);
+        });
     });
 });
 

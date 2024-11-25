@@ -23,12 +23,10 @@ const CompanyPurchase = ({ symbol }) => {
 
         try {
             // 
-            const response = await axios.post(`${API_BASE_URL}/account/favourites`, {
+            const response = await axios.post(`${API_BASE_URL}/stock/favourites`, {
                 symbol: symbol.trim().toUpperCase(),
             }, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`, // Assuming JWT is stored in localStorage
-                },
+                withCredentials: true,
             });
 
             setFavouriteMessage('Added to favourites successfully!');
@@ -54,12 +52,9 @@ const CompanyPurchase = ({ symbol }) => {
             // Replace with your actual backend endpoint for purchasing
             const response = await axios.post(`${API_BASE_URL}/stock/purchase`, {
                 symbol: symbol.trim().toUpperCase(),
-                volume: parseInt(quantity, 10),
+                volume: parseFloat(quantity),
             }, {
                 withCredentials: true,
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`, // Assuming JWT is stored in localStorage
-                },
             });
 
             setSuccessMessage('Purchase successful!');
