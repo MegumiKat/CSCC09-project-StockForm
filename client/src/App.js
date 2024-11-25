@@ -9,6 +9,7 @@ import Home from './component/Home/Home.js';
 import SingleStock from './component/SingleStock/SingleStock.js';
 import CompanyNews from './component/Company/CompanyNews.mjs';
 import CompanyPurchase from './component/Company/CompanyPurchase.mjs';
+import FavouriteHome from './component/Favourites/FavouritesHome.mjs';
 import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
 
 function App() {
@@ -28,7 +29,7 @@ function App() {
                         <Sidebar/>
                         <div className="content">
                             <Routes>
-                                <Route path="/favourites" element={<Favourites/>}/>
+                                <Route path="/favourites" element={<FavouriteHome/>}/>
                                 <Route path="/account/*" element={<Account/>}/>
                                 <Route path="/singleStock/:stockCode" element={<SingleStock />} />
                                 <Route path="/news/:symbol" element={<CompanyNews />} />
