@@ -4,7 +4,7 @@ import StockAreaChart from "../StockAreaChart/StockAreaChart.mjs";
 import {Link} from "react-router-dom";
 
 function Card({stock}) {
-    const {stockCode, stockCompanyName, chartData} = stock;
+    const {stockCode, stockCompanyName} = stock;
     // const { stockCode, companyName, price, priceChange, chartData, pricePaid, qty, returnPercentage } = stock;
 
     return (

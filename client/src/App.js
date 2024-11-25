@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import './App.css';
 import Sidebar from './component/Sidebar/Sidebar.mjs';
-import Favourites from './component/Favourites/Favourites.mjs';
 import Account from './component/Account/Account.mjs';
 import Login from './component/Auth/Login.js';
 import Signup from './component/Auth/Signup.js';

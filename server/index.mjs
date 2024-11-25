@@ -434,8 +434,6 @@ app.post('/api/stock/favourites', isAuthenticated, async (req, res) => {
     if (!symbol) {
         return res.status(400).json({ error: 'Symbol is required' });
     }
-
-    
     try {
         const result = await yahooFinance.quote(symbol);
         if (!result) {
@@ -457,8 +455,7 @@ app.post('/api/stock/favourites', isAuthenticated, async (req, res) => {
                 await favouriteStock.save();
             }
         }
-
-        res.status(200).json({ message: 'Added to favourites successfully' });
+        res.status(200).json({ stock: { stockCode: symbol, stockCompanyName: companyName} });
     } catch (error) {
         console.error('Error adding to favourites:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -498,6 +495,20 @@ app.get('/api/stock/favourites', isAuthenticated, async (req, res) => {
         res.status(200).json({ data: favouriteStocks });
     } catch (error) {
         console.error('Error fetching favourite stocks:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+app.get('/api/stock/favourites/checkSymbol/:symbol', isAuthenticated, async (req, res) => {
+    const { symbol } = req.params;
+    try {
+        const favouriteStock = await yahooFinance.quote(symbol);
+        if (!favouriteStock || Object.keys(favouriteStock).length === 0) {
+            return res.status(200).json({ exists: false }); // Return false if the stock is not found
+        }
+        res.status(200).json({ exists: true }); // Return true if the stock exists
+    } catch (error) {
+        console.error('Error fetching favourite stock:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });

@@ -1,141 +1,80 @@
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+}
 
-.favourites-container {
-  margin-left: 200px;
-    padding: 20px;
-    background-color: #ffffff;
-    min-height: 100vh;
-    box-sizing: border-box;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-  
-  .favourites-container h1 {
-    color: #1e272e;
-    margin-bottom: 20px;
-    font-size: 2em;
-    text-align: center;
-  }
-  
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    margin-bottom: 20px;
-    align-items: center;
-  }
-  
-  .add-item {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-    max-width: 500px;
-  }
-  
-  .add-item label {
-    font-weight: bold;
-    color: #1e272e;
-  }
-  
-  .add-item select {
-    padding: 8px;
-    border: 1px solid #d2dae2;
-    border-radius: 4px;
-    width: 100%;
-  }
-  
-  .selected-description {
-    width: 100%;
-    max-width: 500px;
-    background-color: #f1f2f6;
-    padding: 10px;
-    border-radius: 4px;
-  }
-  
-  .selected-description p {
-    margin: 0;
-    color: #485460;
-  }
-  
-  
-  .add-button-container {
-    margin-top: 10px;
-  }
-  
-  .add-button {
-    padding: 10px 20px;
-    background-color: #0fbcf9;
-    color: #ffffff;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s;
-  }
-  
-  .add-button:disabled {
-    background-color: #b2bec3;
-    cursor: not-allowed;
-  }
-  
-  .add-button:hover:not(:disabled) {
-    background-color: #1e90ff;
-  }
-  
-  .error-message {
-    color: red;
-    text-align: center;
-    margin-bottom: 10px;
-  }
-  
-  .favourites-list {
-    list-style-type: none;
-    padding-left: 0;
-    max-width: 800px;
-    margin: 0 auto;
-  }
-  
-  .favourite-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #f1f2f6;
-    margin-bottom: 10px;
-    border-radius: 5px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    padding: 10px;
-    transition: transform 0.2s;
-  }
-  
-  .favourite-item:hover {
-    transform: scale(1.02);
-  }
-  
-  .favourite-details {
-    flex: 1;
-  }
-  
-  .favourite-details h2 {
-    margin: 0 0 5px 0;
-    color: #485460;
-    font-size: 1.2em;
-  }
-  
-  .favourite-details p {
-    margin: 0;
-    color: #485460;
-  }
-  
-  .remove-button {
-    padding: 5px 10px;
-    background-color: #ff6b6b;
-    color: #ffffff;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s;
-  }
-  
-  .remove-button:hover {
-    background-color: #ff4757;
-  }
-  
+.title {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.form-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.stock-input {
+  width: 300px;
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  margin-right: 10px;
+}
+
+.chart-button {
+  padding: 10px 20px;
+  font-size: 16px;
+  color: white;
+  background-color: #007bff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.chart-button:hover {
+  background-color: #0056b3;
+}
+
+.error-message {
+  color: red;
+  font-size: 14px;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.chart-container {
+  margin-top: 10px;
+  text-align: center;
+  height: auto;
+  width: auto;
+}
+
+.add-button, .confirm-button, .cancel-button {
+  padding: 10px 20px;
+  font-size: 16px;
+  color: white;
+  background-color: #007bff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  margin: 5px;
+}
+
+.add-button:hover, .confirm-button:hover {
+  background-color: #0056b3;
+}
+
+.cancel-button {
+  background-color: #dc3545;
+}
+
+.cancel-button:hover {
+  background-color: #c82333;
+}
