@@ -29,7 +29,7 @@ function App() {
                         <Sidebar setIsAuthenticated={setIsAuthenticated} />
                         <div className="content">
                             <Routes>
-                                <Route path="/favourites" element={<Favourites />} />
+                                <Route path="/favourites" element={<FavouriteHome />} />
                                 <Route path="/account/*" element={<Account />} />
                                 <Route path="/favourites" element={<FavouriteHome/>}/>
                                 <Route path="/account/*" element={<Account/>}/>
