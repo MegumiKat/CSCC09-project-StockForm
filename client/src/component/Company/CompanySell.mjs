@@ -1,36 +1,37 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import './CompanySell.css';
+import ToastNotification, { notifySuccess, notifyError } from '../ToastNotification/ToastNotification.js';
 
 const CompanySell = ({ symbol }) => {
     const [quantity, setQuantity] = useState(1);
     const [loading, setLoading] = useState(false);
-    const [successMessage, setSuccessMessage] = useState('');
-    const [error, setError] = useState('');
 
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     const handleSellNow = async () => {
         setLoading(true);
-        setError('');
-        setSuccessMessage('');
 
         try {
-            const response = await axios.post(`${API_BASE_URL}/stock/sell`, {
-                symbol: symbol.trim().toUpperCase(),
-                volume: parseFloat(quantity),
-            }, {
-                withCredentials: true,
-            });
+            const response = await axios.post(
+                `${API_BASE_URL}/stock/sell`,
+                {
+                    symbol: symbol.trim().toUpperCase(),
+                    volume: parseFloat(quantity),
+                },
+                {
+                    withCredentials: true,
+                }
+            );
 
-            setSuccessMessage('Stock sold successfully!');
+            notifySuccess('Stock sold successfully!');
             setLoading(false);
         } catch (err) {
             console.error('Error during sell:', err);
             if (err.response && err.response.data && err.response.data.error) {
-                setError(err.response.data.error);
+                notifyError(err.response.data.error);
             } else {
-                setError('Failed to complete the sell.');
+                notifyError('Failed to complete the sell.');
             }
             setLoading(false);
         }
@@ -61,8 +62,7 @@ const CompanySell = ({ symbol }) => {
                 </button>
             </div>
 
-            {successMessage && <p className="success-message">{successMessage}</p>}
-            {error && <p className="error-message">{error}</p>}
+            <ToastNotification />
         </div>
     );
 };
