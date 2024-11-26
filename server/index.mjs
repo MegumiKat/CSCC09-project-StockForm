@@ -24,6 +24,7 @@ import Stock from './Model/Stock.mjs';
 import StockForUsers from './Model/StockForUsers.mjs';
 import FavouriteStock from './Model/FavouriteStock.mjs';
 import ChatMessage from './Model/ChatMessage.mjs';
+import UserFriends from './Model/UserFriends.mjs';
 
 dotenv.config();
 
@@ -886,6 +887,23 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
 // });
 
 // websocket real time chatting with friends
+app.get('/api/friends', isAuthenticated, async (req, res) => {
+    try {
+        const username = req.session.username;
+        const friends = await UserFriends.findOne({ user: username });
+        if (!friends) {
+            return res.status(404).json({ error: 'Friends not found' });
+        }
+        res.status(200).json({ data: friends.friends });
+    } catch (error) {
+        console.error('Error fetching friends:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+
+
+
 
 const chatConnections = new Map(); // Map<username, WebSocket>
 
