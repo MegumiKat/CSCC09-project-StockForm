@@ -55,7 +55,7 @@ const FriendList = () => {
                         <span className="email">{friend.email}</span>
                         <span>{friend.userName}</span>
                         <span>
-                            <img src={friend.avatar} alt={`${friend.userName}'s avatar`} className="avatar" />
+                            <img src={friend.avatar} alt={`${friend.userName}'s avatar`} className="avatar_firend" />
                         </span>
                     </div>
                 ))}
