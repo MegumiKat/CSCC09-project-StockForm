@@ -397,9 +397,6 @@ app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
             return res.status(404).json({error: 'Stock not found'});
         }
 
-        if (stock.Property !== "global" && stock.Property !== "user") {
-            return res.status(400).json({error: 'Stock is not available for purchase'});
-        }
 
         const userStock = await StockForUsers.findOne({user: user, stockCode: symbol});
         if (!userStock) {
@@ -1050,6 +1047,26 @@ app.post('/api/UserInfo/avatar', isAuthenticated, async (req, res) => {
     } catch (error) {
         console.error('Error updating avatar URL:', error);
         res.status(500).json({error: 'Internal server error.'});
+    }
+});
+
+
+
+app.get('/api/stock/ownership', isAuthenticated, async (req, res) => {
+    const { stockCode } = req.query;
+    const user = req.session.username;
+
+    if (!stockCode) {
+        return res.status(400).json({ error: 'Stock code is required' });
+    }
+
+    try {
+        const userStock = await StockForUsers.findOne({ user, stockCode });
+        const ownsStock = !!userStock;
+        res.status(200).json({ ownsStock });
+    } catch (error) {
+        console.error('Error checking stock ownership:', error);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
