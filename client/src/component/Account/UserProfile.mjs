@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './UserProfile.css';
+import ToastNotification, { notifySuccess, notifyError } from '../ToastNotification/ToastNotification.js';
 
 const UserProfile = () => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [successMessage, setSuccessMessage] = useState('');
     const [editing, setEditing] = useState(false);
     const [formData, setFormData] = useState({ userName: '', email: '' });
     const [avatarUrl, setAvatarUrl] = useState('');
@@ -23,11 +22,11 @@ const UserProfile = () => {
             const userData = response.data.data;
             setUser(userData);
             setFormData({ userName: userData.userName, email: userData.email });
-            setAvatarUrl(userData.avatar || ''); // 初始化头像URL
+            setAvatarUrl(userData.avatar || '');
             setLoading(false);
         } catch (err) {
             console.error('Error fetching user profile:', err);
-            setError('Failed to load user profile.');
+            notifyError('Failed to load user profile.');
             setLoading(false);
         }
     };
@@ -44,57 +43,41 @@ const UserProfile = () => {
     const validateImageUrl = (url) => {
         return new Promise((resolve, reject) => {
             const img = new Image();
-            img.onload = () => resolve(true); // 图片加载成功
-            img.onerror = () => reject(false); // 图片加载失败
+            img.onload = () => resolve(true);
+            img.onerror = () => reject(false);
             img.src = url;
         });
     };
 
-    const handleAvatarUrlSave = async () => {
-        if (!avatarUrl.trim()) {
-            setError('Please provide a valid URL for the avatar.');
-            return;
-        }
-
-        try {
-            // 验证URL是否是图片
-            await validateImageUrl(avatarUrl);
-            const response = await axios.post(
-                `${API_BASE_URL}/UserInfo/avatar`,
-                { avatarUrl },
-                { withCredentials: true }
-            );
-            setUser(response.data.data); // 更新用户数据，包括头像
-            setSuccessMessage('Avatar updated successfully.');
-            setError('');
-        } catch (err) {
-            if (!err) {
-                setError('The provided URL is not a valid image.');
-            } else {
-                console.error('Error updating avatar URL:', err);
-                setError('Failed to update avatar URL.');
-            }
-            setSuccessMessage('');
-        }
-    };
-
     const handleSave = async () => {
         if (!formData.userName.trim()) {
-            setError('Name cannot be empty.');
-            setSuccessMessage('');
+            notifyError('Name cannot be empty.');
             return;
         }
 
         try {
-            const response = await axios.post(`${API_BASE_URL}/UserInfo/update`, { userName: formData.userName }, { withCredentials: true });
-            setUser(response.data.data);
+            if (avatarUrl.trim()) {
+                // Validate avatar URL before saving
+                await validateImageUrl(avatarUrl);
+            }
+
+            // Send the update request to the server
+            const response = await axios.post(
+                `${API_BASE_URL}/UserInfo/update`,
+                { userName: formData.userName, avatarUrl },
+                { withCredentials: true }
+            );
+
+            setUser(response.data.data); // Update user data
             setEditing(false);
-            setError('');
-            setSuccessMessage('Profile updated successfully.');
+            notifySuccess('Profile updated successfully.');
         } catch (err) {
-            console.error('Error updating profile:', err);
-            setError('Failed to update profile.');
-            setSuccessMessage('');
+            if (err.response?.status === 400 && err.response?.data?.error === 'URL is not pointing to a valid image.') {
+                notifyError('The provided URL is not a valid image.');
+            } else {
+                console.error('Error updating profile:', err);
+                notifyError('Failed to update profile.');
+            }
         }
     };
 
@@ -102,6 +85,7 @@ const UserProfile = () => {
         return (
             <div className="user-profile">
                 <p>Loading...</p>
+                <ToastNotification />
             </div>
         );
     }
@@ -109,15 +93,14 @@ const UserProfile = () => {
     if (!user) {
         return (
             <div className="user-profile">
-                <div className="error-message">{error || 'No user data available.'}</div>
+                <div className="error-message">No user data available.</div>
+                <ToastNotification />
             </div>
         );
     }
 
     return (
         <div className="user-profile">
-            {error && <div className="error-message">{error}</div>}
-            {successMessage && <div className="success-message">{successMessage}</div>}
             {user.avatar && (
                 <div className="avatar-container">
                     <img
@@ -155,9 +138,6 @@ const UserProfile = () => {
                             onChange={handleAvatarUrlChange}
                             placeholder="Enter a URL for your avatar"
                         />
-                        <button className="profile-button" onClick={handleAvatarUrlSave}>
-                            Save Avatar URL
-                        </button>
                     </div>
                     <button className="profile-button" onClick={handleSave}>Save</button>
                     <button className="profile-button" onClick={() => setEditing(false)}>Cancel</button>
@@ -170,6 +150,7 @@ const UserProfile = () => {
                     <button className="profile-button" onClick={() => setEditing(true)}>Edit</button>
                 </div>
             )}
+            <ToastNotification />
         </div>
     );
 };

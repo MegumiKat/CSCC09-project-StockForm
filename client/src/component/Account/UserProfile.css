@@ -1,42 +1,36 @@
 .user-profile {
-    max-width: 500px;
+    max-width: 70%;
+    height : 400px;
     margin: 20px auto;
     padding: 20px;
     border: 1px solid #ccc;
     border-radius: 10px;
     background-color: #f9f9f9;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .avatar {
-    display: block;
-    width: 120px;
-    height: 120px;
-    margin: 0 auto 20px;
-    border-radius: 50%;
+    flex-shrink: 0;
+    width: 160px;
+    height: 160px;
+    margin-right: 20px;
+    border-radius: 20%;
     object-fit: cover;
     border: 2px solid #ddd;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
+.avatar-container {
+    display: flex;
+    margin-bottom: 20px;
+    margin-right: 60px;
 
-.error-message {
-    color: #ff4d4f;
-    background-color: #fff1f0;
-    border: 1px solid #ffa39e;
-    padding: 10px;
-    border-radius: 5px;
-    margin-bottom: 15px;
-    text-align: center;
 }
 
-.success-message {
-    color: #52c41a;
-    background-color: #f6ffed;
-    border: 1px solid #b7eb8f;
-    padding: 10px;
-    border-radius: 5px;
-    margin-bottom: 15px;
-    text-align: center;
+.profile-info {
+
 }
 
 .profile-form label {
