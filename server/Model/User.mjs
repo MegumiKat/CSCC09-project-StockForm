@@ -1,5 +1,10 @@
 import mongoose from "mongoose";
 
+const generateRandomAvatar = () => {
+    const seed = Math.random().toString(36).substring(2, 8);
+    return `https://api.dicebear.com/5.x/avataaars/svg?seed=${seed}`;
+};
+
 const UserSchema = new mongoose.Schema({
     email: {
         type: String,
@@ -19,8 +24,12 @@ const UserSchema = new mongoose.Schema({
         type: Number,
         default: 5000
     },
-})
+    avatar: {
+        type: String,
+        default: generateRandomAvatar
+    }
+});
 
-const UserModel = mongoose.model("user", UserSchema)
-// module.exports = UserModel
-export default UserModel
+const UserModel = mongoose.model("user", UserSchema);
+
+export default UserModel;
