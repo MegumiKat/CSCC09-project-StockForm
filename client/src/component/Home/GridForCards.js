@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import Card from './Card';
 import './GridForCards.css';
 
-const GridForCards = ({ items }) => {
+const GridForCards = ({ items , renderCard}) => {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 6;
 
@@ -25,7 +25,7 @@ const GridForCards = ({ items }) => {
         <div>
             <div className="paginated-list">
                 {currentItems.map((item) => (
-                    <Card key={item.stockCode} stock={item} />
+                    renderCard ? renderCard(item) : <Card key={item.stockCode} stock={item} />
                 ))}
             </div>
 

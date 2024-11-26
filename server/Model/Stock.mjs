@@ -11,10 +11,6 @@ const stockSchema = new mongoose.Schema({
     stockCompanyName: {
         type: String,
         required: true
-    },
-    stockCompanyLogo: {
-        type: String,
-        required: true
     }
 });
 

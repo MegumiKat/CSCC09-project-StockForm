@@ -1,7 +1,7 @@
 import React from 'react';
 import {NavLink, Routes, Route} from 'react-router-dom';
 import UserProfile from './UserProfile.mjs';
-import RecentPurchases from './RecentPurchase.mjs';
+import FriendList from './FriendList.mjs';
 import CurrentAssets from './CurrentAsset.mjs';
 import './Account.css';
 
@@ -17,8 +17,8 @@ const Account = () => {
                 <NavLink to="profile" className={getActiveClass}>
                     User Profile
                 </NavLink>
-                <NavLink to="purchases" className={getActiveClass}>
-                    Recent Purchases
+                <NavLink to="friendsList" className={getActiveClass}>
+                    Friends List
                 </NavLink>
                 <NavLink to="assets" className={getActiveClass}>
                     Current Assets
@@ -27,7 +27,7 @@ const Account = () => {
             <div className="account-content">
                 <Routes>
                     <Route path="profile" element={<UserProfile/>}/>
-                    <Route path="purchases" element={<RecentPurchases/>}/>
+                    <Route path="friendsList" element={<FriendList/>}/>
                     <Route path="assets" element={<CurrentAssets/>}/>
                     <Route path="*" element={<UserProfile/>}/>
                 </Routes>

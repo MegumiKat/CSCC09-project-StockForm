@@ -4,7 +4,6 @@ const StockForUsersSchema = new mongoose.Schema({
     stockCode: {
         type: String,
         required: true,
-        unique: true,
         uppercase: true
     },
     user: {
@@ -12,7 +11,7 @@ const StockForUsersSchema = new mongoose.Schema({
         ref: 'User',
         required: true
     },
-    buyPrice: {
+    totalCost: {
         type: Number,
         required: true
     },

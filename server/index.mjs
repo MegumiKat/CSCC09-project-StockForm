@@ -1,6 +1,6 @@
 import express from 'express';
 import {createServer} from 'https';
-import { createRequire } from 'module'; // Step 1
+import {Server} from 'socket.io';
 import session from 'express-session';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
@@ -14,19 +14,21 @@ import validator from "validator";
 import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
-import WebSocket from 'ws';
 import yahooFinance from 'yahoo-finance2';
+
 
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 import Stock from './Model/Stock.mjs';
 import StockForUsers from './Model/StockForUsers.mjs';
+import FavouriteStock from './Model/FavouriteStock.mjs';
+import ChatMessage from './Model/ChatMessage.mjs';
+import UserFriends from './Model/UserFriends.mjs';
 
 dotenv.config();
 
 const app = express();
-const require = createRequire(import.meta.url); // Step 2
-const expressWs = require('express-ws'); // Step 3
+
 
 const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
@@ -34,15 +36,51 @@ finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
 app.use(express.json());
 
-const privateKey = readFileSync( 'server.key' );
-const certificate = readFileSync( 'server.crt' );
+const privateKey = readFileSync('server.key');
+const certificate = readFileSync('server.crt');
 const config = {
     key: privateKey,
     cert: certificate
 };
 
-const server = createServer(config,app);
-expressWs(app, server);
+
+const server = createServer(config, app);
+const sessionMiddleware = session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+        httpOnly: true,
+        secure: true,
+        maxAge: 3600000,
+        sameSite: 'lax',
+    },
+});
+
+const io = new Server(server, {
+    cors: {
+        origin: process.env.FRONTEND_URL,
+        methods: ["GET", "POST"],
+        credentials: true,
+    },
+});
+
+io.use((socket, next) => {
+    const req = socket.request;
+    sessionMiddleware(req, {}, (err) => {
+        if (err) {
+            console.error("Session middleware error:", err);
+            return next(new Error("Unauthorized"));
+        }
+        if (!req.session?.username) {
+            console.error("User is not authenticated.");
+            return next(new Error("User not authenticated"));
+        }
+
+        next();
+    });
+});
+
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -51,7 +89,6 @@ const transporter = nodemailer.createTransport({
         pass: process.env.DEVELOPER_EMAIL_PASSWORD,
     }
 });
-
 
 app.use(cors({
     origin: process.env.FRONTEND_URL,
@@ -71,26 +108,13 @@ mongoose.connect(process.env.MONGODB_URL)
     });
 
 
-    const sessionMiddleware = session({
-        secret: process.env.SESSION_SECRET,
-        resave: false,
-        saveUninitialized: true,
-        cookie: {
-          httpOnly: true,
-          secure: true,
-          maxAge: 3600000,
-          sameSite: 'Lax',
-        },
-      });
-
-
 app.use(sessionMiddleware);
 
 app.use(`/oauth`, oauth);
 app.use(`/request`, request);
 
 app.use(function (req, res, next) {
-    req.username = req.session.username? req.session.username : null;
+    req.username = req.session.username ? req.session.username : null;
     console.log("HTTPS request", req.username, req.method, req.url, req.body);
     next();
 });
@@ -99,7 +123,8 @@ const isAuthenticated = function (req, res, next) {
     // console.log("Session data:", req.session);
     if (!req.session.username) return res.status(401).end("access denied");
     next();
-  };
+};
+
 
 app.use(function (req, res, next) {
     console.log("HTTPS request", req.method, req.url, req.body);
@@ -126,16 +151,16 @@ async function sendVerificationCode(email, code) {
         });
     }
 
-    try{
+    try {
         await sendMail();
 
-         const existingEmail = await VerificationModel.findOne({email: email});
-         if (!existingEmail){
-             await VerificationModel.create({email: email, code: code});
-         }else {
-             await VerificationModel.updateOne({email: email}, {code: code});
-         }
-    }catch (error) {
+        const existingEmail = await VerificationModel.findOne({email: email});
+        if (!existingEmail) {
+            await VerificationModel.create({email: email, code: code});
+        } else {
+            await VerificationModel.updateOne({email: email}, {code: code});
+        }
+    } catch (error) {
         console.log("Failed to send verification code", error);
     }
 
@@ -149,13 +174,13 @@ app.post("/api/auth/get-code", async (req, res) => {
         return;
     }
 
-    const code = crypto.randomInt(100000,999999).toString();
+    const code = crypto.randomInt(100000, 999999).toString();
     console.log("Verification code:", code);
-    try{
+    try {
         await sendVerificationCode(email, code);
         res.status(200).send("Verification code sent");
     } catch (error) {
-        console.log("Failed to send verification code",error);
+        console.log("Failed to send verification code", error);
         res.status(500).send("Internal error");
     }
 });
@@ -180,7 +205,7 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
 
     try {
         // Using await with findOne, and removing the callback
-        const verification = await VerificationModel.findOne({ email: email, code: code });
+        const verification = await VerificationModel.findOne({email: email, code: code});
         if (!verification) {
             res.status(400).send("Invalid verification code");
             return;
@@ -190,7 +215,7 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
         await verification.deleteOne();
 
         // Check if the user already exists
-        const existingUser = await UserModel.findOne({ email: email });
+        const existingUser = await UserModel.findOne({email: email});
         if (existingUser) {
             res.status(400).send("Email already registered");
             return;
@@ -201,8 +226,9 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
         const hashedPassword = await hash(password, salt);
 
         // Create a new user
-        await UserModel.create({ email: email, password: hashedPassword });
+        await UserModel.create({email: email, password: hashedPassword});
         req.session.username = email;
+        const userFriendInitialize = await UserFriends.create({user: email, friends: []});
         res.status(200).send("User created");
     } catch (error) {
         console.log("Internal error:", error);
@@ -222,7 +248,7 @@ app.post("/api/auth/ResetPassword", checkEmail, async function (req, res) {
 
     try {
         // Using await with findOne, and removing the callback
-        const verification = await VerificationModel.findOne({ email: email, code: code });
+        const verification = await VerificationModel.findOne({email: email, code: code});
         if (!verification) {
             res.status(400).send("Invalid verification code");
             return;
@@ -232,14 +258,14 @@ app.post("/api/auth/ResetPassword", checkEmail, async function (req, res) {
         await verification.deleteOne();
 
         // Check if the user already exists
-        const existingUser = await UserModel.findOne({ email: email });
+        const existingUser = await UserModel.findOne({email: email});
         if (existingUser) {
             // Generate a salt and hash the password
             const salt = await genSalt(10);
             const hashedPassword = await hash(password, salt);
 
             // Create a new user
-            await UserModel.updateOne({ email: email, password: hashedPassword });
+            await UserModel.updateOne({email: email, password: hashedPassword});
             res.status(200).send("Password updated");
         }
         res.status(400).send("Email not registered");
@@ -256,7 +282,7 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 
     try {
         // Use await with findOne and remove the callback
-        const user = await UserModel.findOne({ email: email });
+        const user = await UserModel.findOne({email: email});
         if (!user) {
             res.status(400).send("Email not registered");
             return;
@@ -288,53 +314,283 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
     }
 });
 
+
+app.post('/api/logout', (req, res) => {
+    if (req.session) {
+        req.session.destroy((err) => {
+            if (err) {
+                console.error('Error destroying session:', err);
+                return res.status(500).json({error: 'Failed to log out. Please try again.'});
+            }
+            res.clearCookie('connect.sid');
+            return res.status(200).json({message: 'Logged out successfully.'});
+        });
+    } else {
+        return res.status(400).json({error: 'No active session found.'});
+    }
+});
+
+app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
+
+    const {symbol, volume} = req.body;
+    const user = req.username;
+
+    if (!symbol || !volume) {
+        return res.status(400).json({error: 'Symbol, buyPrice, and volume are required'});
+    }
+
+    try {
+
+        const buyPrice = await new Promise((resolve, reject) => {
+            finnHubClient.quote(symbol, (error, data) => {
+                if (error) return reject('Failed to retrieve stock price');
+                resolve(data.c); // 'c' is the current price
+            });
+        });
+
+        const stock = await Stock.findOne({stockCode: symbol});
+        if (!stock) {
+            return res.status(404).json({error: 'Stock not found'});
+        }
+
+        const totalCost = buyPrice * volume;
+
+        const userAccount = await UserModel.findOne({email: user});
+        if (!userAccount) {
+            return res.status(404).json({error: 'User not found'});
+        }
+
+        if (userAccount.account < totalCost) {
+            return res.status(400).json({error: 'Insufficient funds'});
+        }
+
+        const newAccountBalance = userAccount.account - totalCost;
+        await UserModel.updateOne({email: user}, {account: newAccountBalance});
+
+        const newStock = await StockForUsers.findOne({stockCode: symbol, user: user});
+        if (newStock) {
+            newStock.volume += volume;
+            newStock.totalCost += totalCost;
+            await newStock.save();
+        } else {
+            await StockForUsers.create({user: user, stockCode: symbol, totalCost, volume});
+        }
+
+        res.status(200).json({message: 'Stock purchased successfully'});
+
+    } catch (error) {
+        console.error('Error purchasing stock:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
+});
+
+app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
+
+    const {symbol, volume} = req.body;
+    const user = req.username;
+
+    if (!symbol || !volume) {
+        return res.status(400).json({error: 'Symbol and volume are required'});
+    }
+
+    try {
+
+        const sellPrice = await new Promise((resolve, reject) => {
+                finnHubClient.quote(symbol, (error, data) => {
+                    if (error) return reject('Failed to retrieve stock price');
+                    resolve(data.c); // 'c' is the current price
+                });
+            }
+        );
+
+        const stock = await Stock.findOne({stockCode: symbol});
+        if (!stock) {
+            return res.status(404).json({error: 'Stock not found'});
+        }
+
+
+        const userStock = await StockForUsers.findOne({user: user, stockCode: symbol});
+        if (!userStock) {
+            return res.status(404).json({error: 'Stock not found'});
+        }
+
+        if (userStock.volume < volume) {
+            return res.status(400).json({error: 'Insufficient stock volume'});
+        }
+
+        const totalSale = sellPrice * volume;
+        const userAccount = await UserModel.findOne({email: user});
+        const newAccountBalance = userAccount.account + totalSale;
+        await UserModel.updateOne({
+            email: user
+        }, {
+            account: newAccountBalance
+        });
+
+        if (userStock.volume === volume) {
+            await userStock.deleteOne();
+        } else {
+            userStock.volume -= volume;
+            userStock.totalCost -= totalSale;
+            await userStock.save();
+        }
+
+        res.status(200).json({message: 'Stock sold successfully'});
+
+    } catch (error) {
+        console.error('Error selling stock:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
+});
+
+// FAVOURITE STOCKS
+
+app.post('/api/stock/favourites', isAuthenticated, async (req, res) => {
+    const {symbol} = req.body;
+    if (!symbol) {
+        return res.status(400).json({error: 'Symbol is required'});
+    }
+    try {
+        const result = await yahooFinance.quote(symbol);
+        if (!result) {
+            return res.status(404).json({error: 'Stock not found'});
+        }
+        const companyName = result.longName || result.shortName || "Unknown company name";
+
+        const stock = await Stock.findOne({stockCode: symbol});
+        if (!stock) {
+            await Stock.create({stockCode: symbol, stockCompanyName: companyName});
+        }
+        const user = req.username;
+        const favouriteStock = await FavouriteStock.findOne({stockCode: symbol});
+        if (!favouriteStock) {
+            await FavouriteStock.create({stockCode: symbol, stockCompanyName: companyName, subscriptionUsers: [user]});
+        } else {
+            if (!favouriteStock.subscriptionUsers.includes(user)) {
+                favouriteStock.subscriptionUsers.push(user);
+                await favouriteStock.save();
+            }
+        }
+        res.status(200).json({stock: {stockCode: symbol, stockCompanyName: companyName}});
+    } catch (error) {
+        console.error('Error adding to favourites:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
+});
+
+app.delete('/api/stock/favourites/:symbol', isAuthenticated, async (req, res) => {
+    const {symbol} = req.params;
+
+    if (!symbol) {
+        return res.status(400).json({error: 'Symbol is required'});
+    }
+
+    try {
+        // Ensure username is available
+        const user = req.username;
+        if (!user) {
+            return res.status(401).json({error: 'Unauthorized request'});
+        }
+
+        const favouriteStock = await FavouriteStock.findOne({stockCode: symbol});
+
+        if (!favouriteStock) {
+            return res.status(404).json({error: 'Stock not found'});
+        }
+
+        if (!favouriteStock.subscriptionUsers.includes(user)) {
+            return res.status(400).json({error: 'Stock not in favourites'});
+        }
+
+        // Remove user from the subscription list
+        favouriteStock.subscriptionUsers = favouriteStock.subscriptionUsers.filter((u) => u !== user);
+        await favouriteStock.save();
+
+        // Return the deleted stock code in the response
+        res.status(200).json({message: 'Removed from favourites successfully', stockCode: symbol});
+    } catch (error) {
+        console.error('Error removing from favourites:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
+});
+
+
+app.get('/api/stock/favourites', isAuthenticated, async (req, res) => {
+    try {
+        const user = req.username;
+        const favouriteStocks = await FavouriteStock.find({subscriptionUsers: user});
+        if (!favouriteStocks.length) {
+            return res.status(404).json({error: 'No favourite stocks found'});
+        }
+        res.status(200).json({data: favouriteStocks});
+    } catch (error) {
+        console.error('Error fetching favourite stocks:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
+});
+
+app.get('/api/stock/favourites/checkSymbol/:symbol', isAuthenticated, async (req, res) => {
+    const {symbol} = req.params;
+    try {
+        const favouriteStock = await yahooFinance.quote(symbol);
+        if (!favouriteStock || Object.keys(favouriteStock).length === 0) {
+            return res.status(200).json({exists: false}); // Return false if the stock is not found
+        }
+        res.status(200).json({exists: true}); // Return true if the stock exists
+    } catch (error) {
+        console.error('Error fetching favourite stock:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
+});
+
+
 // STOCK API
 
 // GET /api/stock/quote?symbol=XXX
 app.get('/api/stock/quote', isAuthenticated, (req, res) => {
-    const { symbol } = req.query;
+    const {symbol} = req.query;
 
     if (!symbol) {
-        return res.status(400).json({ error: 'Symbol parameter is required' });
+        return res.status(400).json({error: 'Symbol parameter is required'});
     }
 
     finnHubClient.quote(symbol, (error, data, response) => {
         if (error) {
-            return res.status(500).json({ error: 'Failed to retrieve data' });
+            return res.status(500).json({error: 'Failed to retrieve data'});
         }
         res.status(200).json(data);
     });
 });
 
 // GET /api/stock/companyProfile2?symbol=XXX
-app.get('/api/stock/companyProfile2',isAuthenticated, (req, res) => {
-    const { symbol } = req.query;
+app.get('/api/stock/companyProfile2', isAuthenticated, (req, res) => {
+    const {symbol} = req.query;
 
     if (!symbol) {
-        return res.status(400).json({ error: 'Symbol parameter is required' });
+        return res.status(400).json({error: 'Symbol parameter is required'});
     }
 
-    finnHubClient.companyProfile2({ symbol }, (error, data, response) => {
+    finnHubClient.companyProfile2({symbol}, (error, data, response) => {
         if (error) {
-            return res.status(500).json({ error: 'Failed to retrieve data' });
+            return res.status(500).json({error: 'Failed to retrieve data'});
         }
         res.status(200).json(data);
     });
 });
 
 // GET /api/stock/companyNews?symbol=XXX&from=YYYY-MM-DD&to=YYYY-MM-DD
-app.get('/api/stock/companyNews',isAuthenticated, (req, res) => {
-   const { symbol, from, to } = req.query;
-   if (!symbol) {
-       return res.status(400).json({ error: 'Symbol parameter is required' });
-   }
+app.get('/api/stock/companyNews', isAuthenticated, (req, res) => {
+    const {symbol, from, to} = req.query;
+    if (!symbol) {
+        return res.status(400).json({error: 'Symbol parameter is required'});
+    }
     if (!from || !to) {
-         return res.status(400).json({ error: 'From and to parameters are required' });
+        return res.status(400).json({error: 'From and to parameters are required'});
     }
 
     finnHubClient.companyNews(symbol, from, to, (error, data, response) => {
         if (error) {
-            return res.status(500).json({ error: 'Failed to retrieve data' });
+            return res.status(500).json({error: 'Failed to retrieve data'});
         }
         const limitedData = Array.isArray(data) ? data.slice(0, 5) : [];
         res.status(200).json(limitedData);
@@ -342,50 +598,50 @@ app.get('/api/stock/companyNews',isAuthenticated, (req, res) => {
 });
 
 // GET /api/stock/earnings?symbol=XXX  Get company historical quarterly earnings surprise going back to 2000.
-app.get('/api/stock/earnings',isAuthenticated, (req, res) => {
-    const { symbol } = req.query;
+app.get('/api/stock/earnings', isAuthenticated, (req, res) => {
+    const {symbol} = req.query;
     if (!symbol) {
-        return res.status(400).json({ error: 'Symbol parameter is required' });
+        return res.status(400).json({error: 'Symbol parameter is required'});
     }
 
-    finnHubClient.companyEarnings(symbol, { limit: 5 }, (error, data, response) => {
+    finnHubClient.companyEarnings(symbol, {limit: 5}, (error, data, response) => {
         if (error) {
-            return res.status(500).json({ error: 'Failed to retrieve data' });
+            return res.status(500).json({error: 'Failed to retrieve data'});
         }
         res.status(200).json(data);
     });
 });
 
 // GET /api/stock/news?category=XXX
-app.get('/api/stock/news',isAuthenticated, (req, res) => {
-    finnHubClient.marketNews("general",{}, (error, data, response) => {
+app.get('/api/stock/news', isAuthenticated, (req, res) => {
+    finnHubClient.marketNews("general", {}, (error, data, response) => {
         if (error) {
-            return res.status(500).json({ error: 'Failed to retrieve data' });
+            return res.status(500).json({error: 'Failed to retrieve data'});
         }
         res.status(200).json(data);
     });
 });
 
 // GET /api/stock/recommendation?symbol=XXX
-app.get('/api/stock/recommendation',isAuthenticated, (req, res) => {
-    const { symbol } = req.query;
+app.get('/api/stock/recommendation', isAuthenticated, (req, res) => {
+    const {symbol} = req.query;
     if (!symbol) {
-        return res.status(400).json({ error: 'Symbol parameter is required' });
+        return res.status(400).json({error: 'Symbol parameter is required'});
     }
 
     finnHubClient.recommendationTrends(symbol, (error, data, response) => {
         if (error) {
-            return res.status(500).json({ error: 'Failed to retrieve data' });
+            return res.status(500).json({error: 'Failed to retrieve data'});
         }
         res.status(200).json(data);
     });
 });
 
 
-app.get('/api/getStocks',isAuthenticated, async (req, res) => {
+app.get('/api/getStocks', isAuthenticated, async (req, res) => {
     try {
         const stocks = await Stock.find();
-        return res.status(200).json({ data: stocks });
+        return res.status(200).json({data: stocks});
     } catch (error) {
         console.error('Error fetching stocks:', error);
         res.status(500).send('Error fetching stocks');
@@ -398,17 +654,17 @@ app.get('/api/getUserStocks/', isAuthenticated, async (req, res) => {
         const userId = req.session.username;
 
         if (!userId) {
-            return res.status(400).json({ error: 'User ID is required' });
+            return res.status(400).json({error: 'User ID is required'});
         }
 
-        const userStocks = await StockForUsers.find({ user: userId });
+        const userStocks = await StockForUsers.find({user: userId});
         // console.log("User stocks:", userStocks);
 
         if (!userStocks.length) {
-            return res.status(404).json({ error: 'No stocks found for this user.' });
+            return res.status(404).json({error: 'No stocks found for this user.'});
         }
 
-        return res.status(200).json({ data: userStocks });
+        return res.status(200).json({data: userStocks});
     } catch (error) {
         console.error('Error fetching user stocks:', error);
         res.status(500).send('Error fetching user stocks');
@@ -420,23 +676,24 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
 
-        const user = await UserModel.findOne({ email: username });
+        const user = await UserModel.findOne({email: username});
 
         if (!user) {
-            return res.status(404).json({ error: 'User not found.' });
+            return res.status(404).json({error: 'User not found.'});
         }
 
         const userInfo = {
             email: user.email,
             userName: user.userName,
             account: user.account,
-            password: user.password
+            password: user.password,
+            avatar: user.avatar
         };
 
-        res.status(200).json({ data: userInfo });
+        res.status(200).json({data: userInfo});
     } catch (error) {
         console.error('Error fetching user info:', error);
-        res.status(500).json({ error: 'Internal server error.' });
+        res.status(500).json({error: 'Internal server error.'});
     }
 });
 
@@ -475,12 +732,11 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
 // getHistoricalData('AAPL');  // Fetches historical data for Apple (AAPL)
 
 
-
 // const companySymbols = [
-//     'GOOGL', 'AMZN', 'MSFT', 'TSLA', 'FB', 'NVDA', 'V', 'JPM', 'JNJ',
+//     'AAPL','GOOGL', 'AMZN', 'MSFT', 'TSLA', 'FB', 'NVDA', 'V', 'JPM', 'JNJ',
 //     'WMT', 'PG', 'DIS', 'MA', 'HD', 'VZ', 'UNH', 'PYPL', 'NFLX', 'ADBE'
 // ];
-//
+
 // async function fetchAndSaveCompanies() {
 //     console.log("start...");
 //     for (const symbol of companySymbols) {
@@ -491,21 +747,20 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
 //                         console.error(`拿不到数据: ${symbol}`, error);
 //                         return reject(error);
 //                     }
-//
+
 //                     console.log(`拿到了: ${data.name}`);
 //                     const company = new Stock({
 //                         stockCode: data.ticker,
 //                         stockCompanyName: data.name,
-//                         stockCompanyLogo: data.logo
 //                     });
-//
+
 //                     try {
 //                         await company.save();
 //                         console.log(`保存了: ${data.name}`);
 //                     } catch (dbError) {
-//                         console.error(‘没保存: ${data.name}`, dbError);
+//                         console.error(`没保存: ${data.name}`, dbError);
 //                     }
-//
+
 //                     resolve();
 //                 });
 //             });
@@ -513,18 +768,18 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
 //             console.error(`${symbol}错误`, error);
 //         }
 //     }
-//
+
 //     console.log('所有保存');
 //     mongoose.connection.close();
 // }
-//
+
 // fetchAndSaveCompanies();
 
 // Define an endpoint to get stock data in given period for a given symbol
 // GET /api/stocks/history/:symbol?time=XXX
-app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
-    const { symbol } = req.params;
-    const { time } = req.query;
+app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
+    const {symbol} = req.params;
+    const {time} = req.query;
 
     try {
         const now = new Date();
@@ -541,12 +796,12 @@ app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
             period1 = oneWeekAgo.toISOString();
             interval = '90m'; // Half-day data points
         } else if (time === 'day') {
-            const oneDayAgo = new Date();
-            oneDayAgo.setDate(now.getDate() - 1); // One day before today
-            period1 = oneDayAgo.toISOString();
-            interval = '1h'; // Half-hour data points
+            const twoHoursAgo = new Date();
+            twoHoursAgo.setHours(now.getHours() - 3); // Two hours before now
+            period1 = twoHoursAgo.toISOString();
+            interval = '5m'; // Per-minute data points
         } else {
-            return res.status(400).json({ error: 'Invalid time parameter' });
+            return res.status(400).json({error: 'Invalid time parameter'});
         }
 
         const options = {
@@ -567,96 +822,287 @@ app.get('/api/stocks/history/:symbol',isAuthenticated, async (req, res) => {
             volume: quote.volume,
         }));
 
-        res.json({ quotes: formattedData });
+        res.json({quotes: formattedData});
     } catch (error) {
         console.error('Error fetching stock data:', error);
-        res.status(500).json({ error: 'Failed to fetch stock data' });
+        res.status(500).json({error: 'Failed to fetch stock data'});
     }
 });
 
 
 // websocket stock trend
-const finnhubWs = new WebSocket(`wss://ws.finnhub.io?token=${process.env.WS_FRONTEND_KEY}`);
-const subscriptions = new Map(); // Map<symbol, Set<username>>
+// const finnhubWs = new WebSocket(`wss://ws.finnhub.io?token=${process.env.WS_FRONTEND_KEY}`);
+// const subscriptions = new Map(); // Map<symbol, Set<username>>
 
-// Handle Finnhub messages centrally
-finnhubWs.on('message', (message) => {
-    const data = JSON.parse(message);
+// // Handle Finnhub messages centrally
+// finnhubWs.on('message', (message) => {
+//     const data = JSON.parse(message);
 
-    if (data.type === 'trade') {
-        data.data.forEach((trade) => {
-            const symbol = trade.s;
-            const price = trade.p;
+//     if (data.type === 'trade') {
+//         data.data.forEach((trade) => {
+//             const symbol = trade.s;
+//             const price = trade.p;
 
-            // Broadcast price updates to all subscribed clients for the symbol
-            if (subscriptions.has(symbol)) {
-                subscriptions.get(symbol).forEach((clientWs) => {
-                    if (clientWs.readyState === WebSocket.OPEN) {
-                        clientWs.send(JSON.stringify({ price }));
-                    }
-                });
-            }
-        });
+//             // Broadcast price updates to all subscribed clients for the symbol
+//             if (subscriptions.has(symbol)) {
+//                 subscriptions.get(symbol).forEach((clientWs) => {
+//                     if (clientWs.readyState === WebSocket.OPEN) {
+//                         clientWs.send(JSON.stringify({price}));
+//                     }
+//                 });
+//             }
+//         });
+//     }
+// });
+
+// finnhubWs.on('open', () => console.log('Connected to Finnhub WebSocket.'));
+// finnhubWs.on('close', () => console.log('Finnhub WebSocket closed.'));
+// finnhubWs.on('error', (err) => console.error('Finnhub WebSocket error:', err));
+
+// // Handle WebSocket route for client connections
+// app.ws('/ws/stock', (ws, req) => {
+//     sessionMiddleware(req, {}, async () => {
+//         console.log('WebSocket connection received');
+//         const {symbol} = req.query;
+//         const username = req.session.username; // Now accessible
+
+//         if (!username) {
+//             ws.send(JSON.stringify({error: 'User not authenticated'}));
+//             ws.close();
+//             return;
+//         }
+
+//         // Add client WebSocket to the subscription list for the symbol
+//         if (!subscriptions.has(symbol)) {
+//             subscriptions.set(symbol, new Set());
+//             // Subscribe Finnhub WebSocket to this symbol
+//             finnhubWs.send(JSON.stringify({type: 'subscribe', symbol}));
+//         }
+//         subscriptions.get(symbol).add(ws);
+
+//         console.log(`User ${username} subscribed to ${symbol}`);
+//         console.log('Current subscriptions:', subscriptions);
+
+//         // Handle client WebSocket closure
+//         ws.on('close', () => {
+//             console.log(`User ${username} unsubscribed from ${symbol}`);
+//             if (subscriptions.has(symbol)) {
+//                 const clients = subscriptions.get(symbol);
+//                 clients.delete(ws);
+
+//                 // If no clients are watching, unsubscribe from Finnhub
+//                 if (clients.size === 0) {
+//                     subscriptions.delete(symbol);
+//                     finnhubWs.send(JSON.stringify({type: 'unsubscribe', symbol}));
+//                     console.log(`No users watching ${symbol}. Unsubscribed.`);
+//                 }
+//             }
+//         });
+//     });
+// });
+
+// websocket real time chatting with friends
+app.get('/api/friends', isAuthenticated, async (req, res) => {
+    try {
+        const username = req.session.username;
+        const friendsData = await UserFriends.findOne({user: username});
+
+        if (!friendsData) {
+            return res.status(404).json({error: 'Friends not found'});
+        }
+
+        // Find corresponding user details for each friend
+        const friendEmails = friendsData.friends;
+        const friendDetails = await UserModel.find(
+            {email: {$in: friendEmails}},
+            'email userName avatar' // Only fetch these fields
+        );
+
+        res.status(200).json({data: friendDetails});
+    } catch (error) {
+        console.error('Error fetching friends:', error);
+        res.status(500).json({error: 'Internal server error'});
     }
 });
 
-finnhubWs.on('open', () => console.log('Connected to Finnhub WebSocket.'));
-finnhubWs.on('close', () => console.log('Finnhub WebSocket closed.'));
-finnhubWs.on('error', (err) => console.error('Finnhub WebSocket error:', err));
 
-// Handle WebSocket route for client connections
-app.ws('/ws/stock', (ws, req) => {
-    sessionMiddleware(req, {}, async () => {
-        console.log('WebSocket connection received');
-        const { symbol } = req.query;
-        const username = req.session.username; // Now accessible
+const chatConnections = new Map(); // Map<username, WebSocket>
 
-        if (!username) {
-          ws.send(JSON.stringify({ error: 'User not authenticated' }));
-          ws.close();
-          return;
+// app.ws('/ws/chat', (ws, req) => {
+
+//     sessionMiddleware(req, {}, async () => {
+
+//         const username = req.session.username; // Now accessible
+//         if (!username) {
+//             ws.send(JSON.stringify({error: 'User not authenticated'}));
+//             ws.close();
+//             return;
+//         }
+
+//         chatConnections.set(username, ws);
+
+//         console.log(`User ${username} connected to chat`);
+
+//         const offlineMessages = await ChatMessage.find({recipient: username, status: 'pending'});
+//         offlineMessages.forEach(async (message) => {
+//             ws.send(
+//                 JSON.stringify({
+//                     sender: message.sender,
+//                     message: message.message,
+//                     timestamp: message.timestamp,
+//                 })
+//             );
+//             message.status = 'delivered';
+//             await message.save();
+//         });
+
+//         ws.on('message', async (message) => {
+//             try {
+//                 const data = JSON.parse(message);
+//                 if (data.type !== 'message') {
+//                     console.log("Invalid message type:", data.type);
+//                     return;
+//                 }
+//                 const recipient = data.recipient;
+//                 const messageText = data.message;
+
+//                 if (!recipient || !messageText) {
+//                     ws.send(JSON.stringify({error: 'Recipient and message are required'}));
+//                     return;
+//                 }
+
+//                 if (!chatConnections.has(recipient)) {
+//                     await ChatMessage.create({
+//                         recipient,
+//                         sender: username,
+//                         message: messageText,
+//                         timestamp: new Date(),
+//                         status: 'pending',
+//                     });
+//                 } else {
+//                     chatConnections.get(recipient).send(
+//                         JSON.stringify({
+//                             sender: username,
+//                             message: messageText,
+//                             timestamp: new Date(),
+//                         })
+//                     );
+//                 }
+//             } catch (error) {
+//                 console.log("Error sending message:", error);
+//             }
+//         });
+
+//         ws.on('close', () => {
+//             chatConnections.delete(username);
+//             console.log(`User ${username} disconnected from chat`);
+//         });
+//     });
+// });
+
+
+app.post('/api/UserInfo/update', isAuthenticated, async (req, res) => {
+    try {
+        const username = req.session.username;
+        const {userName} = req.body;
+
+        if (!userName || userName.trim() === "") {
+            return res.status(400).json({error: 'Username cannot be empty.'});
         }
 
-        // Add client WebSocket to the subscription list for the symbol
-    if (!subscriptions.has(symbol)) {
-        subscriptions.set(symbol, new Set());
-        // Subscribe Finnhub WebSocket to this symbol
-        finnhubWs.send(JSON.stringify({ type: 'subscribe', symbol }));
+        const updatedUser = await UserModel.findOneAndUpdate(
+            {email: username},
+            {userName: userName.trim()},
+            {new: true}
+        );
+
+        if (!updatedUser) {
+            return res.status(404).json({error: 'User not found.'});
+        }
+
+        res.status(200).json({
+            message: 'Username updated successfully.',
+            data: updatedUser,
+        });
+    } catch (error) {
+        console.error('Error updating username:', error);
+        res.status(500).json({error: 'Internal server error.'});
     }
-    subscriptions.get(symbol).add(ws);
+});
 
-    console.log(`User ${username} subscribed to ${symbol}`);
-    console.log('Current subscriptions:', subscriptions);
+app.post('/api/UserInfo/avatar', isAuthenticated, async (req, res) => {
+    try {
+        const {avatarUrl} = req.body;
 
-    // Handle client WebSocket closure
-    ws.on('close', () => {
-        console.log(`User ${username} unsubscribed from ${symbol}`);
-        if (subscriptions.has(symbol)) {
-            const clients = subscriptions.get(symbol);
-            clients.delete(ws);
-
-            // If no clients are watching, unsubscribe from Finnhub
-            if (clients.size === 0) {
-                subscriptions.delete(symbol);
-                finnhubWs.send(JSON.stringify({ type: 'unsubscribe', symbol }));
-                console.log(`No users watching ${symbol}. Unsubscribed.`);
-            }
+        if (!avatarUrl || !/^https?:\/\/.+/.test(avatarUrl)) {
+            return res.status(400).json({error: 'Invalid URL.'});
         }
+
+        const username = req.session.username;
+
+        const updatedUser = await UserModel.findOneAndUpdate(
+            {email: username},
+            {avatar: avatarUrl},
+            {new: true}
+        );
+
+        if (!updatedUser) {
+            return res.status(404).json({error: 'User not found.'});
+        }
+
+        res.status(200).json({
+            message: 'Avatar URL updated successfully.',
+            data: updatedUser,
+        });
+    } catch (error) {
+        console.error('Error updating avatar URL:', error);
+        res.status(500).json({error: 'Internal server error.'});
+    }
+});
+
+// socket io
+
+io.on('connection', (socket) => {
+    const username = socket.request.session.username;
+    console.log("User connected:", username);
+    if (!username) {
+        socket.disconnect();
+        return;
+    }
+
+    socket.on('user_status', (status) => {
+        socket.broadcast.emit('user_status', {username, status});
     });
+
+    socket.on('disconnect', () => {
+        console.log("User disconnected:", username);
+        socket.broadcast.emit('user_status', {username, status: 'offline'});
     });
+
+});
+
+
+
+
+app.get('/api/stock/ownership', isAuthenticated, async (req, res) => {
+    const {stockCode} = req.query;
+    const user = req.session.username;
+
+    if (!stockCode) {
+        return res.status(400).json({error: 'Stock code is required'});
+    }
+
+    try {
+        const userStock = await StockForUsers.findOne({user, stockCode});
+        const ownsStock = !!userStock;
+        res.status(200).json({ownsStock});
+    } catch (error) {
+        console.error('Error checking stock ownership:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
 });
 
 server.listen(PORT, function (err) {
     if (err) console.log(err);
     else console.log("HTTPS server on https://localhost:%s", PORT);
 });
-
-// createServer(config, app).listen(PORT, function (err) {
-//     if (err) console.log(err);
-//     else console.log("HTTPS server on https://localhost:%s", PORT);
-// });
-
-// export const server = createServer(app).listen(PORT, function (err) {
-//     if (err) console.log(err);
-//     else console.log("HTTP server on http://localhost:%s", PORT);
-// });

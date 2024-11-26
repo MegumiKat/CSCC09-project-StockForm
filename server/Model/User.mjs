@@ -1,16 +1,9 @@
 import mongoose from "mongoose";
 
-const verificationSchema = new mongoose.Schema({
-    code: {
-        type: String,
-        required: true,
-    },
-    createdAt: {
-        type: Date,
-        default: Date.now,
-        expires: 600, // Automatically delete this subdocument after 10 minutes (600 seconds)
-    },
-});
+const generateRandomAvatar = () => {
+    const seed = Math.random().toString(36).substring(2, 8);
+    return `https://api.dicebear.com/5.x/avataaars/svg?seed=${seed}`;
+};
 
 const UserSchema = new mongoose.Schema({
     email: {
@@ -31,8 +24,12 @@ const UserSchema = new mongoose.Schema({
         type: Number,
         default: 5000
     },
-})
+    avatar: {
+        type: String,
+        default: generateRandomAvatar
+    }
+});
 
-const UserModel = mongoose.model("user", UserSchema)
-// module.exports = UserModel
-export default UserModel
+const UserModel = mongoose.model("user", UserSchema);
+
+export default UserModel;

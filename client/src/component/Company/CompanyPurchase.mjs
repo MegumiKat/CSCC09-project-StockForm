@@ -1,45 +1,34 @@
-// CompanyPurchase.mjs
-
 import React, { useState } from 'react';
 import axios from 'axios';
 import './CompanyPurchase.css';
+import ToastNotification, { notifySuccess, notifyError } from '../ToastNotification/ToastNotification.js';
 
 const CompanyPurchase = ({ symbol }) => {
     const [quantity, setQuantity] = useState(1);
     const [loading, setLoading] = useState(false);
     const [favouriteLoading, setFavouriteLoading] = useState(false);
-    const [successMessage, setSuccessMessage] = useState('');
-    const [favouriteMessage, setFavouriteMessage] = useState('');
-    const [error, setError] = useState('');
-    const [favouriteError, setFavouriteError] = useState('');
 
-    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; 
+    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     // Function to handle adding to favourites
     const handleAddToFavourites = async () => {
         setFavouriteLoading(true);
-        setFavouriteError('');
-        setFavouriteMessage('');
 
         try {
-            // 
-            const response = await axios.post(`${API_BASE_URL}/account/favourites`, {
-                symbol: symbol.trim().toUpperCase(),
-            }, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`, // Assuming JWT is stored in localStorage
-                },
-            });
-
-            setFavouriteMessage('Added to favourites successfully!');
-            setFavouriteLoading(false);
+            const response = await axios.post(
+                `${API_BASE_URL}/stock/favourites`,
+                { symbol: symbol.trim().toUpperCase() },
+                { withCredentials: true }
+            );
+            notifySuccess('Added to favourites successfully!');
         } catch (err) {
             console.error('Error adding to favourites:', err);
             if (err.response && err.response.data && err.response.data.error) {
-                setFavouriteError(err.response.data.error);
+                notifyError(err.response.data.error);
             } else {
-                setFavouriteError('Failed to add to favourites.');
+                notifyError('Failed to add to favourites.');
             }
+        } finally {
             setFavouriteLoading(false);
         }
     };
@@ -47,29 +36,25 @@ const CompanyPurchase = ({ symbol }) => {
     // Function to handle purchasing
     const handleBuyNow = async () => {
         setLoading(true);
-        setError('');
-        setSuccessMessage('');
 
         try {
-            // Replace with your actual backend endpoint for purchasing
-            const response = await axios.post(`${API_BASE_URL}/account/purchases`, {
-                symbol: symbol.trim().toUpperCase(),
-                quantity: parseInt(quantity, 10),
-            }, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`, // Assuming JWT is stored in localStorage
+            const response = await axios.post(
+                `${API_BASE_URL}/stock/purchase`,
+                {
+                    symbol: symbol.trim().toUpperCase(),
+                    volume: parseFloat(quantity),
                 },
-            });
-
-            setSuccessMessage('Purchase successful!');
-            setLoading(false);
+                { withCredentials: true }
+            );
+            notifySuccess('Purchase successful!');
         } catch (err) {
             console.error('Error during purchase:', err);
             if (err.response && err.response.data && err.response.data.error) {
-                setError(err.response.data.error);
+                notifyError(err.response.data.error);
             } else {
-                setError('Failed to complete purchase.');
+                notifyError('Failed to complete purchase.');
             }
+        } finally {
             setLoading(false);
         }
     };
@@ -93,15 +78,15 @@ const CompanyPurchase = ({ symbol }) => {
 
             {/* Purchase Buttons */}
             <div className="purchase-buttons">
-                <button 
-                    onClick={handleAddToFavourites} 
+                <button
+                    onClick={handleAddToFavourites}
                     className="favourite-button"
                     disabled={favouriteLoading}
                 >
                     {favouriteLoading ? 'Adding...' : 'Add to Favourites'}
                 </button>
-                <button 
-                    onClick={handleBuyNow} 
+                <button
+                    onClick={handleBuyNow}
                     className="buy-button"
                     disabled={loading}
                 >
@@ -109,14 +94,9 @@ const CompanyPurchase = ({ symbol }) => {
                 </button>
             </div>
 
-            {successMessage && <p className="success-message">{successMessage}</p>}
-            {error && <p className="error-message">{error}</p>}
-            {favouriteMessage && <p className="success-message">{favouriteMessage}</p>}
-            {favouriteError && <p className="error-message">{favouriteError}</p>}
+            <ToastNotification />
         </div>
     );
-
 };
 
 export default CompanyPurchase;
-

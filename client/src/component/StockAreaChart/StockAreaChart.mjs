@@ -10,7 +10,7 @@ const StockAreaChart = ({ symbol, time}) => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await axios.get(`${API_BASE_URL}/stocks/history/${symbol}?time=month`, {withCredentials: true});
+                const response = await axios.get(`${API_BASE_URL}/stocks/history/${symbol}?time=${time}`, {withCredentials: true});
                 const data = response.data;
 
                 const dates = data.quotes.map(quote => {
@@ -31,8 +31,8 @@ const StockAreaChart = ({ symbol, time}) => {
 
                 // check the whole trend of the stock price
                 const isDowntrend = prices[0] > prices[prices.length - 1];
-                const borderColor = isDowntrend ? 'rgba(255, 99, 132, 1)' : 'rgba(75, 192, 192, 1)';
-                const backgroundColor = isDowntrend ? 'rgba(255, 99, 132, 0.5)' : 'rgba(75, 192, 192, 0.5)';
+                const borderColor = isDowntrend ? 'rgba(75, 192, 192, 1)':'rgba(255, 99, 132, 1)';
+                const backgroundColor = isDowntrend ? 'rgba(75, 192, 192, 0.5)':'rgba(255, 99, 132, 0.5)';
                 setChartData({
                     labels: dates,
                     datasets: [

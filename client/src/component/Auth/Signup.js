@@ -2,7 +2,6 @@ import React, { useState, useCallback } from "react";
 import "./Signup.css";
 
 import Box from "@mui/material/Box";
-import Links from "@mui/material/Link";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
@@ -66,10 +65,6 @@ export function Signup({ setIsAuthenticated }) {
             setLoading(false);
         }
     }, [router, email, password, verificationCode]);
-
-
-
-
 
     const handleGetCode = async () => {
         setCodeLoading(true);

@@ -1,0 +1,38 @@
+.friend-list-container {
+    padding: 20px;
+}
+
+.friend-display {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.friend-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    border-bottom: 1px solid #ccc;
+    background-color: #f9f9f9;
+}
+
+.friend-row.header {
+    font-weight: bold;
+    background-color: #e0e0e0;
+}
+
+.friend-row span {
+    flex: 1;
+    text-align: center;
+    padding: 5px;
+}
+
+.email {
+    font-weight: bold;
+}
+
+.avatar_friend {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
