@@ -38,11 +38,7 @@ const FriendsPending = () => {
 
     const fetchPendingRequests = async () => {
         try {
-            const response = await axios.get('/api/friends/pending', {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
+            const response = await axios.get('/api/friends/pending', {withCredentials: true});
             setPendingRequests(response.data.pendingRequests);
         } catch (err) {
             console.error('Error fetching pending friend requests:', err);
@@ -52,11 +48,7 @@ const FriendsPending = () => {
 
     const handleAccept = async (fromUsername) => {
         try {
-            await axios.post('/api/friends/accept', { fromUsername }, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
+            await axios.post('/api/friends/accept', { fromUsername }, {withCredentials: true});
             // Remove the accepted request from state
             setPendingRequests(pendingRequests.filter(req => req.from !== fromUsername));
         } catch (err) {
@@ -67,11 +59,7 @@ const FriendsPending = () => {
 
     const handleReject = async (fromUsername) => {
         try {
-            await axios.post('/api/friends/reject', { fromUsername }, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
+            await axios.post('/api/friends/reject', { fromUsername }, {withCredentials: true});
             // Remove the rejected request from state
             setPendingRequests(pendingRequests.filter(req => req.from !== fromUsername));
         } catch (err) {

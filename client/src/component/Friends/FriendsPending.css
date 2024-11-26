@@ -1,0 +1,56 @@
+
+.friends-pending-container {
+    padding: 20px;
+}
+
+.pending-list {
+    list-style: none;
+    padding: 0;
+}
+
+.pending-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #ccc;
+}
+
+.pending-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.accept-button {
+    background-color: #4CAF50;
+    border: none;
+    color: white;
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.accept-button:hover {
+    background-color: #45a049;
+}
+
+.reject-button {
+    background-color: #f44336;
+    border: none;
+    color: white;
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.reject-button:hover {
+    background-color: #da190b;
+}
+
+.error-message {
+    color: red;
+}
+
+.success-message {
+    color: green;
+}
