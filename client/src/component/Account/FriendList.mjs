@@ -45,6 +45,7 @@ const FriendList = () => {
                     <span>Email</span>
                     <span>Username</span>
                     <span>Avatar</span>
+                    <span>Status</span>
                 </div>
                 {friends.map((friend, index) => (
                     <div key={index} className="friend-row">
