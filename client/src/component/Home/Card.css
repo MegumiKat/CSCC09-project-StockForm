@@ -1,5 +1,5 @@
-
 .card-container {
+    
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     padding: 16px;
@@ -13,6 +13,10 @@
 
 .card-container:hover {
     transform: translateY(-4px);
+}
+
+.card-header {
+    position: relative; /* For inner elements like the cancel icon */
 }
 
 .card-header h2 {
@@ -35,4 +39,16 @@
     border-radius: 4px;
 }
 
+.cancel-icon {
+    position: absolute;
+    top: 8px; /* Adjust distance from the top edge */
+    right: 8px; /* Adjust distance from the right edge */
+    cursor: pointer;
+    color: red;
+    font-size: 16px;
+    font-weight: bold;
+}
 
+.cancel-icon:hover {
+    color: darkred;
+}

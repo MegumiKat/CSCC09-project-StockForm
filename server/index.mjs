@@ -462,28 +462,42 @@ app.post('/api/stock/favourites', isAuthenticated, async (req, res) => {
     }
 });
 
-app.delete('/api/stock/favourites', isAuthenticated, async (req, res) => {
-    const { symbol } = req.body;
+app.delete('/api/stock/favourites/:symbol', isAuthenticated, async (req, res) => {
+    const { symbol } = req.params;
+
     if (!symbol) {
         return res.status(400).json({ error: 'Symbol is required' });
     }
+
     try {
-        const favouriteStock = await FavouriteStock .findOne({ stockCode: symbol });
+        // Ensure username is available
+        const user = req.username;
+        if (!user) {
+            return res.status(401).json({ error: 'Unauthorized request' });
+        }
+
+        const favouriteStock = await FavouriteStock.findOne({ stockCode: symbol });
+
         if (!favouriteStock) {
             return res.status(404).json({ error: 'Stock not found' });
         }
-        const user = req.username;
+
         if (!favouriteStock.subscriptionUsers.includes(user)) {
             return res.status(400).json({ error: 'Stock not in favourites' });
         }
+
+        // Remove user from the subscription list
         favouriteStock.subscriptionUsers = favouriteStock.subscriptionUsers.filter((u) => u !== user);
         await favouriteStock.save();
-        res.status(200).json({ message: 'Removed from favourites successfully' });
+
+        // Return the deleted stock code in the response
+        res.status(200).json({ message: 'Removed from favourites successfully', stockCode: symbol });
     } catch (error) {
         console.error('Error removing from favourites:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
+
 
 app.get('/api/stock/favourites', isAuthenticated, async (req, res) => {
     try {

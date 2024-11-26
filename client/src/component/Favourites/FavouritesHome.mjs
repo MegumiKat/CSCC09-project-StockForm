@@ -81,6 +81,22 @@ function FavouriteHome() {
         }
     };
     
+    const handleDeleteFavorite = async (stockCode) => {
+        try {
+            // Send DELETE request to the backend
+            const response = await axios.delete(`${API_BASE_URL}/stock/favourites/${stockCode}`, { withCredentials: true });
+    
+            // Check the response and update the local state
+            if (response.data && response.data.stockCode) {
+                setStocks((prev) => prev.filter((stock) => stock.stockCode !== response.data.stockCode));
+            } else {
+                console.error('Unexpected response:', response.data);
+            }
+        } catch (error) {
+            console.error('Error deleting stock from favorites:', error);
+        }
+    };
+    
 
     return (
         <div className="home">
@@ -107,7 +123,16 @@ function FavouriteHome() {
                     </button>
                 </div>
             )}
-            <GridForCards items={stocks} />
+            <GridForCards items={stocks} renderCard={(stock) => (
+                <Card 
+                    key={stock.stockCode}
+                    stock={stock} 
+                    showCancelButton={true} 
+                    onCancel={(stockCode) => {
+                        handleDeleteFavorite(stockCode);
+                    }} 
+        />
+    )}/>
         </div>
     );
 }
