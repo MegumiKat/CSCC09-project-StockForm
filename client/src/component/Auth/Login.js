@@ -142,14 +142,7 @@ export function Login({ setIsAuthenticated }) {
 
             {renderForm}
 
-            <Divider sx={{my: 3, '&::before, &::after': {borderTopStyle: 'dashed'}}}>
-                <Typography
-                    variant="overline"
-                    sx={{color: 'text.secondary', fontWeight: 'fontWeightMedium'}}
-                >
-                    OR
-                </Typography>
-            </Divider>
+
         </div>
     );
 }
