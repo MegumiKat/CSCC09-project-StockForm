@@ -13,10 +13,7 @@ const chatMessageSchema = new mongoose.Schema({
         type: String,
         required: true
     },
-    timestamp: {
-        type: Date,
-        required: true
-    },
+    timestamp: true,
     status: {
         type: String,
         required: true

@@ -815,75 +815,75 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
 
 
 // websocket stock trend
-const finnhubWs = new WebSocket(`wss://ws.finnhub.io?token=${process.env.WS_FRONTEND_KEY}`);
-const subscriptions = new Map(); // Map<symbol, Set<username>>
+// const finnhubWs = new WebSocket(`wss://ws.finnhub.io?token=${process.env.WS_FRONTEND_KEY}`);
+// const subscriptions = new Map(); // Map<symbol, Set<username>>
 
-// Handle Finnhub messages centrally
-finnhubWs.on('message', (message) => {
-    const data = JSON.parse(message);
+// // Handle Finnhub messages centrally
+// finnhubWs.on('message', (message) => {
+//     const data = JSON.parse(message);
 
-    if (data.type === 'trade') {
-        data.data.forEach((trade) => {
-            const symbol = trade.s;
-            const price = trade.p;
+//     if (data.type === 'trade') {
+//         data.data.forEach((trade) => {
+//             const symbol = trade.s;
+//             const price = trade.p;
 
-            // Broadcast price updates to all subscribed clients for the symbol
-            if (subscriptions.has(symbol)) {
-                subscriptions.get(symbol).forEach((clientWs) => {
-                    if (clientWs.readyState === WebSocket.OPEN) {
-                        clientWs.send(JSON.stringify({price}));
-                    }
-                });
-            }
-        });
-    }
-});
+//             // Broadcast price updates to all subscribed clients for the symbol
+//             if (subscriptions.has(symbol)) {
+//                 subscriptions.get(symbol).forEach((clientWs) => {
+//                     if (clientWs.readyState === WebSocket.OPEN) {
+//                         clientWs.send(JSON.stringify({price}));
+//                     }
+//                 });
+//             }
+//         });
+//     }
+// });
 
-finnhubWs.on('open', () => console.log('Connected to Finnhub WebSocket.'));
-finnhubWs.on('close', () => console.log('Finnhub WebSocket closed.'));
-finnhubWs.on('error', (err) => console.error('Finnhub WebSocket error:', err));
+// finnhubWs.on('open', () => console.log('Connected to Finnhub WebSocket.'));
+// finnhubWs.on('close', () => console.log('Finnhub WebSocket closed.'));
+// finnhubWs.on('error', (err) => console.error('Finnhub WebSocket error:', err));
 
-// Handle WebSocket route for client connections
-app.ws('/ws/stock', (ws, req) => {
-    sessionMiddleware(req, {}, async () => {
-        console.log('WebSocket connection received');
-        const {symbol} = req.query;
-        const username = req.session.username; // Now accessible
+// // Handle WebSocket route for client connections
+// app.ws('/ws/stock', (ws, req) => {
+//     sessionMiddleware(req, {}, async () => {
+//         console.log('WebSocket connection received');
+//         const {symbol} = req.query;
+//         const username = req.session.username; // Now accessible
 
-        if (!username) {
-            ws.send(JSON.stringify({error: 'User not authenticated'}));
-            ws.close();
-            return;
-        }
+//         if (!username) {
+//             ws.send(JSON.stringify({error: 'User not authenticated'}));
+//             ws.close();
+//             return;
+//         }
 
-        // Add client WebSocket to the subscription list for the symbol
-        if (!subscriptions.has(symbol)) {
-            subscriptions.set(symbol, new Set());
-            // Subscribe Finnhub WebSocket to this symbol
-            finnhubWs.send(JSON.stringify({type: 'subscribe', symbol}));
-        }
-        subscriptions.get(symbol).add(ws);
+//         // Add client WebSocket to the subscription list for the symbol
+//         if (!subscriptions.has(symbol)) {
+//             subscriptions.set(symbol, new Set());
+//             // Subscribe Finnhub WebSocket to this symbol
+//             finnhubWs.send(JSON.stringify({type: 'subscribe', symbol}));
+//         }
+//         subscriptions.get(symbol).add(ws);
 
-        console.log(`User ${username} subscribed to ${symbol}`);
-        console.log('Current subscriptions:', subscriptions);
+//         console.log(`User ${username} subscribed to ${symbol}`);
+//         console.log('Current subscriptions:', subscriptions);
 
-        // Handle client WebSocket closure
-        ws.on('close', () => {
-            console.log(`User ${username} unsubscribed from ${symbol}`);
-            if (subscriptions.has(symbol)) {
-                const clients = subscriptions.get(symbol);
-                clients.delete(ws);
+//         // Handle client WebSocket closure
+//         ws.on('close', () => {
+//             console.log(`User ${username} unsubscribed from ${symbol}`);
+//             if (subscriptions.has(symbol)) {
+//                 const clients = subscriptions.get(symbol);
+//                 clients.delete(ws);
 
-                // If no clients are watching, unsubscribe from Finnhub
-                if (clients.size === 0) {
-                    subscriptions.delete(symbol);
-                    finnhubWs.send(JSON.stringify({type: 'unsubscribe', symbol}));
-                    console.log(`No users watching ${symbol}. Unsubscribed.`);
-                }
-            }
-        });
-    });
-});
+//                 // If no clients are watching, unsubscribe from Finnhub
+//                 if (clients.size === 0) {
+//                     subscriptions.delete(symbol);
+//                     finnhubWs.send(JSON.stringify({type: 'unsubscribe', symbol}));
+//                     console.log(`No users watching ${symbol}. Unsubscribed.`);
+//                 }
+//             }
+//         });
+//     });
+// });
 
 // websocket real time chatting with friends
 
