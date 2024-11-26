@@ -1,6 +1,6 @@
 import express from 'express';
 import {createServer} from 'https';
-import {createRequire} from 'module'; // Step 1
+import {Server} from 'socket.io';
 import session from 'express-session';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
@@ -25,14 +25,12 @@ import StockForUsers from './Model/StockForUsers.mjs';
 import FavouriteStock from './Model/FavouriteStock.mjs';
 import ChatMessage from './Model/ChatMessage.mjs';
 import UserFriends from './Model/UserFriends.mjs';
-import { restart } from 'nodemon';
 import UserFriendsPending from './Model/UsersFriendsPending.mjs'
 
 dotenv.config();
 
 const app = express();
-const require = createRequire(import.meta.url); // Step 2
-const expressWs = require('express-ws'); // Step 3
+
 
 const PORT = process.env.PORT || 5001;
 const finnHub_api_key = finnhub.ApiClient.instance.authentications['api_key'];
@@ -47,8 +45,19 @@ const config = {
     cert: certificate
 };
 
+
 const server = createServer(config, app);
-expressWs(app, server);
+const io = new Server(server, {
+    cors: {
+        origin: process.env.FRONTEND_URL,
+        methods: ["GET", "POST"],
+        credentials: true,
+    },
+});
+
+io.use((socket, next) => {
+    sessionMiddleware(socket.request, {}, next);
+});
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -209,6 +218,7 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
         // Create a new user
         await UserModel.create({email: email, password: hashedPassword});
         req.session.username = email;
+        const userFriendInitialize = await UserFriends.create({user: email, friends: []});
         res.status(200).send("User created");
     } catch (error) {
         console.log("Internal error:", error);
@@ -779,10 +789,10 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
             period1 = oneWeekAgo.toISOString();
             interval = '90m'; // Half-day data points
         } else if (time === 'day') {
-            const oneDayAgo = new Date();
-            oneDayAgo.setDate(now.getDate() - 1); // One day before today
-            period1 = oneDayAgo.toISOString();
-            interval = '1h'; // Half-hour data points
+            const twoHoursAgo = new Date();
+            twoHoursAgo.setHours(now.getHours() - 3); // Two hours before now
+            period1 = twoHoursAgo.toISOString();
+            interval = '5m'; // Per-minute data points
         } else {
             return res.status(400).json({error: 'Invalid time parameter'});
         }
@@ -888,11 +898,20 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
 app.get('/api/friends', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
-        const friends = await UserFriends.findOne({ user: username });
-        if (!friends) {
+        const friendsData = await UserFriends.findOne({ user: username });
+
+        if (!friendsData) {
             return res.status(404).json({ error: 'Friends not found' });
         }
-        res.status(200).json({ data: friends.friends });
+
+        // Find corresponding user details for each friend
+        const friendEmails = friendsData.friends;
+        const friendDetails = await UserModel.find(
+            { email: { $in: friendEmails } },
+            'email userName avatar' // Only fetch these fields
+        );
+
+        res.status(200).json({ data: friendDetails });
     } catch (error) {
         console.error('Error fetching friends:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -1059,77 +1078,77 @@ app.post('/api/friends/reject', authenticateToken, async (req, res) => {
 
 const chatConnections = new Map(); // Map<username, WebSocket>
 
-app.ws('/ws/chat', (ws, req) => {
+// app.ws('/ws/chat', (ws, req) => {
 
-    sessionMiddleware(req, {}, async () => {
+//     sessionMiddleware(req, {}, async () => {
 
-        const username = req.session.username; // Now accessible
-        if (!username) {
-            ws.send(JSON.stringify({error: 'User not authenticated'}));
-            ws.close();
-            return;
-        }
+//         const username = req.session.username; // Now accessible
+//         if (!username) {
+//             ws.send(JSON.stringify({error: 'User not authenticated'}));
+//             ws.close();
+//             return;
+//         }
 
-        chatConnections.set(username, ws);
+//         chatConnections.set(username, ws);
 
-        console.log(`User ${username} connected to chat`);
+//         console.log(`User ${username} connected to chat`);
 
-        const offlineMessages = await ChatMessage.find({recipient: username, status: 'pending'});
-        offlineMessages.forEach(async (message) => {
-            ws.send(
-                JSON.stringify({
-                    sender: message.sender,
-                    message: message.message,
-                    timestamp: message.timestamp,
-                })
-            );
-            message.status = 'delivered';
-            await message.save();
-        });
+//         const offlineMessages = await ChatMessage.find({recipient: username, status: 'pending'});
+//         offlineMessages.forEach(async (message) => {
+//             ws.send(
+//                 JSON.stringify({
+//                     sender: message.sender,
+//                     message: message.message,
+//                     timestamp: message.timestamp,
+//                 })
+//             );
+//             message.status = 'delivered';
+//             await message.save();
+//         });
 
-        ws.on('message', async (message) => {
-            try {
-                const data = JSON.parse(message);
-                if (data.type !== 'message') {
-                    console.log("Invalid message type:", data.type);
-                    return;
-                }
-                const recipient = data.recipient;
-                const messageText = data.message;
+//         ws.on('message', async (message) => {
+//             try {
+//                 const data = JSON.parse(message);
+//                 if (data.type !== 'message') {
+//                     console.log("Invalid message type:", data.type);
+//                     return;
+//                 }
+//                 const recipient = data.recipient;
+//                 const messageText = data.message;
 
-                if (!recipient || !messageText) {
-                    ws.send(JSON.stringify({error: 'Recipient and message are required'}));
-                    return;
-                }
+//                 if (!recipient || !messageText) {
+//                     ws.send(JSON.stringify({error: 'Recipient and message are required'}));
+//                     return;
+//                 }
 
-                if (!chatConnections.has(recipient)) {
-                    await ChatMessage.create({
-                        recipient,
-                        sender: username,
-                        message: messageText,
-                        timestamp: new Date(),
-                        status: 'pending',
-                    });
-                } else {
-                    chatConnections.get(recipient).send(
-                        JSON.stringify({
-                            sender: username,
-                            message: messageText,
-                            timestamp: new Date(),
-                        })
-                    );
-                }
-            } catch (error) {
-                console.log("Error sending message:", error);
-            }
-        });
+//                 if (!chatConnections.has(recipient)) {
+//                     await ChatMessage.create({
+//                         recipient,
+//                         sender: username,
+//                         message: messageText,
+//                         timestamp: new Date(),
+//                         status: 'pending',
+//                     });
+//                 } else {
+//                     chatConnections.get(recipient).send(
+//                         JSON.stringify({
+//                             sender: username,
+//                             message: messageText,
+//                             timestamp: new Date(),
+//                         })
+//                     );
+//                 }
+//             } catch (error) {
+//                 console.log("Error sending message:", error);
+//             }
+//         });
 
-        ws.on('close', () => {
-            chatConnections.delete(username);
-            console.log(`User ${username} disconnected from chat`);
-        });
-    });
-});
+//         ws.on('close', () => {
+//             chatConnections.delete(username);
+//             console.log(`User ${username} disconnected from chat`);
+//         });
+//     });
+// });
 
 
 app.post('/api/UserInfo/update', isAuthenticated, async (req, res) => {
@@ -1195,13 +1214,3 @@ server.listen(PORT, function (err) {
     if (err) console.log(err);
     else console.log("HTTPS server on https://localhost:%s", PORT);
 });
-
-// createServer(config, app).listen(PORT, function (err) {
-//     if (err) console.log(err);
-//     else console.log("HTTPS server on https://localhost:%s", PORT);
-// });
-
-// export const server = createServer(app).listen(PORT, function (err) {
-//     if (err) console.log(err);
-//     else console.log("HTTP server on http://localhost:%s", PORT);
-// });
