@@ -331,10 +331,6 @@ app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
             return res.status(404).json({error: 'Stock not found'});
         }
 
-        if (stock.Property !== "global" && stock.Property !== "user") {
-            return res.status(400).json({error: 'Stock is not available for purchase'});
-        }
-
         const totalCost = buyPrice * volume;
 
         const userAccount = await UserModel.findOne({email: user});
