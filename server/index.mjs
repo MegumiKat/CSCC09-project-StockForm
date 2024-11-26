@@ -938,6 +938,37 @@ app.ws('/ws/chat', (ws, req) => {
     });
 });
 
+
+app.post('/api/UserInfo/update', isAuthenticated, async (req, res) => {
+    try {
+        const username = req.session.username;
+        const { userName } = req.body;
+
+        if (!userName || userName.trim() === "") {
+            return res.status(400).json({ error: 'Username cannot be empty.' });
+        }
+
+        const updatedUser = await UserModel.findOneAndUpdate(
+            { email: username },
+            { userName: userName.trim() },
+            { new: true }
+        );
+
+        if (!updatedUser) {
+            return res.status(404).json({ error: 'User not found.' });
+        }
+
+        res.status(200).json({
+            message: 'Username updated successfully.',
+            data: updatedUser,
+        });
+    } catch (error) {
+        console.error('Error updating username:', error);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+
 server.listen(PORT, function (err) {
     if (err) console.log(err);
     else console.log("HTTPS server on https://localhost:%s", PORT);

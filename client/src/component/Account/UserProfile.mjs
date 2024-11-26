@@ -6,6 +6,7 @@ const UserProfile = () => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [successMessage, setSuccessMessage] = useState('');
     const [editing, setEditing] = useState(false);
     const [formData, setFormData] = useState({ userName: '', email: '' });
 
@@ -37,6 +38,7 @@ const UserProfile = () => {
     const handleSave = async () => {
         if (!formData.userName.trim() || !formData.email.trim()) {
             setError('Name and Email cannot be empty.');
+            setSuccessMessage('');
             return;
         }
 
@@ -45,9 +47,11 @@ const UserProfile = () => {
             setUser(response.data.data);
             setEditing(false);
             setError('');
+            setSuccessMessage('Profile updated successfully.');
         } catch (err) {
             console.error('Error updating profile:', err);
             setError('Failed to update profile.');
+            setSuccessMessage('');
         }
     };
 
@@ -70,6 +74,7 @@ const UserProfile = () => {
     return (
         <div className="user-profile">
             {error && <div className="error-message">{error}</div>}
+            {successMessage && <div className="success-message">{successMessage}</div>}
             {editing ? (
                 <div className="profile-form">
                     <label>
@@ -90,15 +95,15 @@ const UserProfile = () => {
                             onChange={handleChange}
                         />
                     </label>
-                    <button className={"profile-button"} onClick={handleSave}>Save</button>
-                    <button className={"profile-button"} onClick={() => setEditing(false)}>Cancel</button>
+                    <button className="profile-button" onClick={handleSave}>Save</button>
+                    <button className="profile-button" onClick={() => setEditing(false)}>Cancel</button>
                 </div>
             ) : (
                 <div className="profile-info">
                     <p><strong>Name:</strong> {user.userName}</p>
                     <p><strong>Email:</strong> {user.email}</p>
                     <p><strong>Account Balance:</strong> ${user.account.toFixed(2)}</p>
-                    <button className={"profile-button"} onClick={() => setEditing(true)}>Edit</button>
+                    <button className="profile-button" onClick={() => setEditing(true)}>Edit</button>
                 </div>
             )}
         </div>

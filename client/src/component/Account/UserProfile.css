@@ -1,51 +1,53 @@
 .user-profile {
-    max-width: 400px;
-    margin: 0 auto;
-    padding: 16px;
-    background: #f9f9f9;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.profile-info p, .profile-form label {
-    margin-bottom: 10px;
-    font-size: 14px;
-    color: #333;
-}
-
-.profile-info strong {
-    font-weight: bold;
-    color: #555;
-}
-
-.profile-form input {
     width: 100%;
-    padding: 8px;
-    margin-top: 4px;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 20px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.profile-info, .profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    font-weight: bold;
+}
+
+input {
+    padding: 10px;
     border: 1px solid #ddd;
     border-radius: 4px;
-    font-size: 14px;
 }
 
-.profile-button{
-    padding: 8px 12px;
-    margin-top: 10px;
+.profile-button {
+    padding: 10px 20px;
+    background-color: #007bff;
+    color: #fff;
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 14px;
-}
-
-.profile-button:first-of-type {
-    background-color: #007bff;
-    color: white;
-}
-
-.profile-button:last-of-type {
-    background-color: #6c757d;
-    color: white;
+    transition: background-color 0.3s;
 }
 
 .profile-button:hover {
-    opacity: 0.9;
+    background-color: #0056b3;
+}
+
+.error-message {
+    color: red;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.success-message {
+    color: green;
+    font-weight: bold;
+    margin: 10px 0;
 }
