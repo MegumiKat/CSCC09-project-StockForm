@@ -207,6 +207,7 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
         // Create a new user
         await UserModel.create({email: email, password: hashedPassword});
         req.session.username = email;
+        const userFriendInitialize = await UserFriends.create({user: email, friends: []});
         res.status(200).send("User created");
     } catch (error) {
         console.log("Internal error:", error);
@@ -777,10 +778,10 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
             period1 = oneWeekAgo.toISOString();
             interval = '90m'; // Half-day data points
         } else if (time === 'day') {
-            const oneDayAgo = new Date();
-            oneDayAgo.setDate(now.getDate() - 1); // One day before today
-            period1 = oneDayAgo.toISOString();
-            interval = '1h'; // Half-hour data points
+            const twoHoursAgo = new Date();
+            twoHoursAgo.setHours(now.getHours() - 3); // Two hours before now
+            period1 = twoHoursAgo.toISOString();
+            interval = '5m'; // Per-minute data points
         } else {
             return res.status(400).json({error: 'Invalid time parameter'});
         }
@@ -886,18 +887,25 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
 app.get('/api/friends', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
-        const friends = await UserFriends.findOne({ user: username });
-        if (!friends) {
+        const friendsData = await UserFriends.findOne({ user: username });
+
+        if (!friendsData) {
             return res.status(404).json({ error: 'Friends not found' });
         }
-        res.status(200).json({ data: friends.friends });
+
+        // Find corresponding user details for each friend
+        const friendEmails = friendsData.friends;
+        const friendDetails = await UserModel.find(
+            { email: { $in: friendEmails } },
+            'email userName avatar' // Only fetch these fields
+        );
+
+        res.status(200).json({ data: friendDetails });
     } catch (error) {
         console.error('Error fetching friends:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
-
-
 
 
 
