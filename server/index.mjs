@@ -25,6 +25,8 @@ import StockForUsers from './Model/StockForUsers.mjs';
 import FavouriteStock from './Model/FavouriteStock.mjs';
 import ChatMessage from './Model/ChatMessage.mjs';
 import UserFriends from './Model/UserFriends.mjs';
+import { restart } from 'nodemon';
+import UserFriendsPending from './Model/UsersFriendsPending.mjs'
 
 dotenv.config();
 
@@ -329,10 +331,6 @@ app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
         const stock = await Stock.findOne({stockCode: symbol});
         if (!stock) {
             return res.status(404).json({error: 'Stock not found'});
-        }
-
-        if (stock.Property !== "global" && stock.Property !== "user") {
-            return res.status(400).json({error: 'Stock is not available for purchase'});
         }
 
         const totalCost = buyPrice * volume;
@@ -900,9 +898,163 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
         res.status(500).json({ error: 'Internal server error' });
     }
 });
+// index.mjs (continued)
+
+// Get Pending Friend Requests
+app.get('/api/friends/pending', authenticateToken, async (req, res) => {
+    const userUsername = req.session.username;
+
+    try {
+        const pending = await UserFriendsPending.findOne({ user: userUsername });
+
+        const filteredPending = pending ? pending.pendingRequests.filter(req => req.status === 'pending') : [];
+
+        res.status(200).json({ pendingRequests: filteredPending });
+    } catch (err) {
+        console.error('Error fetching pending friend requests:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+app.post('/api/friends/request', isAuthenticated, async (req, res) => {
+    const {toUserName} = req.body;
+    if (!toUserName){
+        return res.status(400).json({error: "Username is required"});
+    }
+    const fromUserName = req.session.username;
+    try{
+        const targetUser = await UserModel.findOne({ email: toUserName });
+        if (!targetUser){
+            return res.status(400).json({error: "No user"});
+        }
+        const fromUserFriends = await UserFriends.findOne({ user: fromUserName });
+        if (fromUserFriends && fromUserFriends.friends.includes(toUserName)) {
+            return res.status(400).json({ error: 'You are already friends with this user.' });
+        }
+        const targetPending = await UserFriendsPending.findOne({ user: toUserName });
+        //if (targetPending && targetPending.pendingRequests.some(req => req.from === fromUserName)) {
+            //return res.status(400).json({ error: 'Friend request already sent.' });
+        //}
+        if (!targetPending) {
+            const newPending = new UserFriendsPending({
+                user: toUserName,
+                pendingRequests: [{
+                    from: fromUserName,
+                    status: 'pending'
+                }]
+            });
+            await newPending.save();
+        } else {
+            targetPending.pendingRequests.push({
+                from: fromUserName,
+                status: 'pending'
+            });
+            await targetPending.save();
+        }
+    }catch(err){
+        console.error("Error sending friend requests", err);
+        return res.status(500).json({error: "Internal Server error"});
+    }
+});
 
 
+// Accept Friend Request
+app.post('/api/friends/accept', isAuthenticated, async (req, res) => {
+    const { fromUsername } = req.body;
 
+    if (!fromUsername) {
+        return res.status(400).json({ error: 'fromUsername is required.' });
+    }
+
+    const toUsername = req.session.username;
+
+    try {
+        const pending = await UserFriendsPending.findOne({ user: toUsername });
+        if (!pending) {
+            return res.status(404).json({ error: 'No pending friend requests found.' });
+        }
+
+        const requestIndex = pending.pendingRequests.findIndex(req => req.from === fromUsername && req.status === 'pending');
+
+        if (requestIndex === -1) {
+            return res.status(404).json({ error: 'No pending friend request from this user.' });
+        }
+
+        // Update the request status to 'accepted'
+        pending.pendingRequests[requestIndex].status = 'accepted';
+        await pending.save();
+
+        // Add each user to the other's friends list
+        const [fromUserFriends, toUserFriends] = await Promise.all([
+            UserFriends.findOneAndUpdate(
+                { user: fromUsername },
+                { $addToSet: { friends: toUsername } },
+                { new: true, upsert: true }
+            ),
+            UserFriends.findOneAndUpdate(
+                { user: toUsername },
+                { $addToSet: { friends: fromUsername } },
+                { new: true, upsert: true }
+            )
+        ]);
+
+        // Emit real-time notifications to both users
+        io.to(fromUsername).emit('friendRequestAccepted', {
+            user: toUsername,
+            userName: toUsername
+        });
+
+        io.to(toUsername).emit('friendRequestAccepted', {
+            user: fromUsername,
+            userName: fromUsername
+        });
+
+        res.status(200).json({ message: 'Friend request accepted.' });
+    } catch (err) {
+        console.error('Error accepting friend request:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+// Reject Friend Request
+app.post('/api/friends/reject', authenticateToken, async (req, res) => {
+    const { fromUsername } = req.body;
+
+    if (!fromUsername) {
+        return res.status(400).json({ error: 'fromUsername is required.' });
+    }
+
+    const toUsername = req.user.username;
+
+    try {
+        // Find the pending request
+        const pending = await UserFriendsPending.findOne({ user: toUsername });
+        if (!pending) {
+            return res.status(404).json({ error: 'No pending friend requests found.' });
+        }
+
+        const requestIndex = pending.pendingRequests.findIndex(req => req.from === fromUsername && req.status === 'pending');
+
+        if (requestIndex === -1) {
+            return res.status(404).json({ error: 'No pending friend request from this user.' });
+        }
+
+        // Update the request status to 'rejected'
+        pending.pendingRequests[requestIndex].status = 'rejected';
+        await pending.save();
+
+        // Emit real-time notification to the requester
+        io.to(fromUsername).emit('friendRequestRejected', {
+            user: toUsername,
+            userName: toUsername
+        });
+
+        res.status(200).json({ message: 'Friend request rejected.' });
+    } catch (err) {
+        console.error('Error rejecting friend request:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
 
 
 const chatConnections = new Map(); // Map<username, WebSocket>

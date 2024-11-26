@@ -10,7 +10,7 @@ const StockAreaChart = ({ symbol, time}) => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await axios.get(`${API_BASE_URL}/stocks/history/${symbol}?time=month`, {withCredentials: true});
+                const response = await axios.get(`${API_BASE_URL}/stocks/history/${symbol}?time=${time}`, {withCredentials: true});
                 const data = response.data;
 
                 const dates = data.quotes.map(quote => {
