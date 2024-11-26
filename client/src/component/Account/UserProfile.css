@@ -1,53 +1,105 @@
 .user-profile {
-    width: 100%;
     max-width: 500px;
-    margin: 0 auto;
+    margin: 20px auto;
     padding: 20px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
     background-color: #f9f9f9;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
-.profile-info, .profile-form {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
+.avatar {
+    display: block;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #ddd;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-label {
-    display: flex;
-    flex-direction: column;
-    font-weight: bold;
-}
-
-input {
+.error-message {
+    color: #ff4d4f;
+    background-color: #fff1f0;
+    border: 1px solid #ffa39e;
     padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
+    border-radius: 5px;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.success-message {
+    color: #52c41a;
+    background-color: #f6ffed;
+    border: 1px solid #b7eb8f;
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.profile-form label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.profile-form input {
+    width: calc(100% - 10px);
+    padding: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+    font-size: 14px;
 }
 
 .profile-button {
+    display: inline-block;
+    background-color: #1890ff;
+    color: white;
     padding: 10px 20px;
-    background-color: #007bff;
-    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
     border: none;
-    border-radius: 4px;
+    border-radius: 5px;
     cursor: pointer;
+    margin-right: 10px;
     transition: background-color 0.3s;
 }
 
 .profile-button:hover {
-    background-color: #0056b3;
+    background-color: #40a9ff;
 }
 
-.error-message {
-    color: red;
-    font-weight: bold;
-    margin: 10px 0;
+.profile-button:disabled {
+    background-color: #d9d9d9;
+    cursor: not-allowed;
 }
 
-.success-message {
-    color: green;
-    font-weight: bold;
+.profile-info p {
+    font-size: 16px;
     margin: 10px 0;
+    color: #333;
+}
+
+.profile-info strong {
+    font-weight: bold;
+}
+
+.avatar-upload {
+    margin-top: 10px;
+}
+
+.avatar-upload label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.avatar-upload input {
+    display: block;
+    margin-top: 5px;
 }

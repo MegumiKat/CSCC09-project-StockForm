@@ -9,6 +9,7 @@ const UserProfile = () => {
     const [successMessage, setSuccessMessage] = useState('');
     const [editing, setEditing] = useState(false);
     const [formData, setFormData] = useState({ userName: '', email: '' });
+    const [avatarUrl, setAvatarUrl] = useState('');
 
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
@@ -22,6 +23,7 @@ const UserProfile = () => {
             const userData = response.data.data;
             setUser(userData);
             setFormData({ userName: userData.userName, email: userData.email });
+            setAvatarUrl(userData.avatar || ''); // 初始化头像URL
             setLoading(false);
         } catch (err) {
             console.error('Error fetching user profile:', err);
@@ -33,6 +35,32 @@ const UserProfile = () => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
+    };
+
+    const handleAvatarUrlChange = (e) => {
+        setAvatarUrl(e.target.value);
+    };
+
+    const handleAvatarUrlSave = async () => {
+        if (!avatarUrl.trim()) {
+            setError('Please provide a valid URL or Base64 string for the avatar.');
+            return;
+        }
+
+        try {
+            const response = await axios.post(
+                `${API_BASE_URL}/UserInfo/avatar`,
+                { avatarUrl },
+                { withCredentials: true }
+            );
+            setUser(response.data.data); // 更新用户数据，包括头像
+            setSuccessMessage('Avatar updated successfully.');
+            setError('');
+        } catch (err) {
+            console.error('Error updating avatar URL:', err);
+            setError('Failed to update avatar URL.');
+            setSuccessMessage('');
+        }
     };
 
     const handleSave = async () => {
@@ -75,6 +103,15 @@ const UserProfile = () => {
         <div className="user-profile">
             {error && <div className="error-message">{error}</div>}
             {successMessage && <div className="success-message">{successMessage}</div>}
+            {user.avatar && (
+                <div className="avatar-container">
+                    <img
+                        src={user.avatar}
+                        alt="User Avatar"
+                        className="avatar"
+                    />
+                </div>
+            )}
             {editing ? (
                 <div className="profile-form">
                     <label>
@@ -95,6 +132,18 @@ const UserProfile = () => {
                             onChange={handleChange}
                         />
                     </label>
+                    <div className="avatar-url">
+                        <label>Avatar URL:</label>
+                        <input
+                            type="url"
+                            value={avatarUrl}
+                            onChange={handleAvatarUrlChange}
+                            placeholder="Enter a URL for your avatar"
+                        />
+                        <button className="profile-button" onClick={handleAvatarUrlSave}>
+                            Save Avatar URL
+                        </button>
+                    </div>
                     <button className="profile-button" onClick={handleSave}>Save</button>
                     <button className="profile-button" onClick={() => setEditing(false)}>Cancel</button>
                 </div>
