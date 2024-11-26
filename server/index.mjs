@@ -14,7 +14,6 @@ import validator from "validator";
 import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
-import WebSocket from 'ws';
 import yahooFinance from 'yahoo-finance2';
 
 
@@ -46,6 +45,18 @@ const config = {
 
 
 const server = createServer(config, app);
+const sessionMiddleware = session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+        httpOnly: true,
+        secure: true,
+        maxAge: 3600000,
+        sameSite: 'lax',
+    },
+});
+
 const io = new Server(server, {
     cors: {
         origin: process.env.FRONTEND_URL,
@@ -55,8 +66,21 @@ const io = new Server(server, {
 });
 
 io.use((socket, next) => {
-    sessionMiddleware(socket.request, {}, next);
+    const req = socket.request;
+    sessionMiddleware(req, {}, (err) => {
+        if (err) {
+            console.error("Session middleware error:", err);
+            return next(new Error("Unauthorized"));
+        }
+        if (!req.session?.username) {
+            console.error("User is not authenticated.");
+            return next(new Error("User not authenticated"));
+        }
+
+        next();
+    });
 });
+
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -82,19 +106,6 @@ mongoose.connect(process.env.MONGODB_URL)
     .catch(() => {
         console.log("Failed connection")
     });
-
-
-const sessionMiddleware = session({
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: true,
-    cookie: {
-        httpOnly: true,
-        secure: true,
-        maxAge: 3600000,
-        sameSite: 'lax',
-    },
-});
 
 
 app.use(sessionMiddleware);
@@ -1052,6 +1063,29 @@ app.post('/api/UserInfo/avatar', isAuthenticated, async (req, res) => {
         res.status(500).json({error: 'Internal server error.'});
     }
 });
+
+// socket io
+
+io.on('connection', (socket) => {
+    const username = socket.request.session.username;
+    console.log("User connected:", username);
+    if (!username) {
+        socket.disconnect();
+        return;
+    }
+
+    socket.on('user_status', (status) => {
+        socket.broadcast.emit('user_status', {username, status});
+    });
+
+    socket.on('disconnect', () => {
+        console.log("User disconnected:", username);
+        socket.broadcast.emit('user_status', {username, status: 'offline'});
+    });
+
+});
+
+
 
 server.listen(PORT, function (err) {
     if (err) console.log(err);
