@@ -408,9 +408,6 @@ app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
             return res.status(404).json({error: 'Stock not found'});
         }
 
-        if (stock.Property !== "global" && stock.Property !== "user") {
-            return res.status(400).json({error: 'Stock is not available for purchase'});
-        }
 
         const userStock = await StockForUsers.findOne({user: user, stockCode: symbol});
         if (!userStock) {
@@ -449,60 +446,60 @@ app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
 // FAVOURITE STOCKS
 
 app.post('/api/stock/favourites', isAuthenticated, async (req, res) => {
-    const { symbol } = req.body;
+    const {symbol} = req.body;
     if (!symbol) {
-        return res.status(400).json({ error: 'Symbol is required' });
+        return res.status(400).json({error: 'Symbol is required'});
     }
     try {
         const result = await yahooFinance.quote(symbol);
         if (!result) {
-            return res.status(404).json({ error: 'Stock not found' });
+            return res.status(404).json({error: 'Stock not found'});
         }
         const companyName = result.longName || result.shortName || "Unknown company name";
 
-        const stock = await Stock.findOne ({ stockCode: symbol });
+        const stock = await Stock.findOne({stockCode: symbol});
         if (!stock) {
-            await Stock.create({ stockCode: symbol, stockCompanyName: companyName });
+            await Stock.create({stockCode: symbol, stockCompanyName: companyName});
         }
         const user = req.username;
-        const favouriteStock = await FavouriteStock.findOne({ stockCode: symbol});
+        const favouriteStock = await FavouriteStock.findOne({stockCode: symbol});
         if (!favouriteStock) {
-            await FavouriteStock.create({ stockCode: symbol,stockCompanyName: companyName, subscriptionUsers: [user] });
-        }else{
+            await FavouriteStock.create({stockCode: symbol, stockCompanyName: companyName, subscriptionUsers: [user]});
+        } else {
             if (!favouriteStock.subscriptionUsers.includes(user)) {
                 favouriteStock.subscriptionUsers.push(user);
                 await favouriteStock.save();
             }
         }
-        res.status(200).json({ stock: { stockCode: symbol, stockCompanyName: companyName} });
+        res.status(200).json({stock: {stockCode: symbol, stockCompanyName: companyName}});
     } catch (error) {
         console.error('Error adding to favourites:', error);
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({error: 'Internal server error'});
     }
 });
 
 app.delete('/api/stock/favourites/:symbol', isAuthenticated, async (req, res) => {
-    const { symbol } = req.params;
+    const {symbol} = req.params;
 
     if (!symbol) {
-        return res.status(400).json({ error: 'Symbol is required' });
+        return res.status(400).json({error: 'Symbol is required'});
     }
 
     try {
         // Ensure username is available
         const user = req.username;
         if (!user) {
-            return res.status(401).json({ error: 'Unauthorized request' });
+            return res.status(401).json({error: 'Unauthorized request'});
         }
 
-        const favouriteStock = await FavouriteStock.findOne({ stockCode: symbol });
+        const favouriteStock = await FavouriteStock.findOne({stockCode: symbol});
 
         if (!favouriteStock) {
-            return res.status(404).json({ error: 'Stock not found' });
+            return res.status(404).json({error: 'Stock not found'});
         }
 
         if (!favouriteStock.subscriptionUsers.includes(user)) {
-            return res.status(400).json({ error: 'Stock not in favourites' });
+            return res.status(400).json({error: 'Stock not in favourites'});
         }
 
         // Remove user from the subscription list
@@ -510,10 +507,10 @@ app.delete('/api/stock/favourites/:symbol', isAuthenticated, async (req, res) =>
         await favouriteStock.save();
 
         // Return the deleted stock code in the response
-        res.status(200).json({ message: 'Removed from favourites successfully', stockCode: symbol });
+        res.status(200).json({message: 'Removed from favourites successfully', stockCode: symbol});
     } catch (error) {
         console.error('Error removing from favourites:', error);
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({error: 'Internal server error'});
     }
 });
 
@@ -521,28 +518,28 @@ app.delete('/api/stock/favourites/:symbol', isAuthenticated, async (req, res) =>
 app.get('/api/stock/favourites', isAuthenticated, async (req, res) => {
     try {
         const user = req.username;
-        const favouriteStocks = await FavouriteStock.find({ subscriptionUsers: user });
+        const favouriteStocks = await FavouriteStock.find({subscriptionUsers: user});
         if (!favouriteStocks.length) {
-            return res.status(404).json({ error: 'No favourite stocks found' });
+            return res.status(404).json({error: 'No favourite stocks found'});
         }
-        res.status(200).json({ data: favouriteStocks });
+        res.status(200).json({data: favouriteStocks});
     } catch (error) {
         console.error('Error fetching favourite stocks:', error);
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({error: 'Internal server error'});
     }
 });
 
 app.get('/api/stock/favourites/checkSymbol/:symbol', isAuthenticated, async (req, res) => {
-    const { symbol } = req.params;
+    const {symbol} = req.params;
     try {
         const favouriteStock = await yahooFinance.quote(symbol);
         if (!favouriteStock || Object.keys(favouriteStock).length === 0) {
-            return res.status(200).json({ exists: false }); // Return false if the stock is not found
+            return res.status(200).json({exists: false}); // Return false if the stock is not found
         }
-        res.status(200).json({ exists: true }); // Return true if the stock exists
+        res.status(200).json({exists: true}); // Return true if the stock exists
     } catch (error) {
         console.error('Error fetching favourite stock:', error);
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({error: 'Internal server error'});
     }
 });
 
@@ -908,26 +905,25 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
 app.get('/api/friends', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
-        const friendsData = await UserFriends.findOne({ user: username });
+        const friendsData = await UserFriends.findOne({user: username});
 
         if (!friendsData) {
-            return res.status(404).json({ error: 'Friends not found' });
+            return res.status(404).json({error: 'Friends not found'});
         }
 
         // Find corresponding user details for each friend
         const friendEmails = friendsData.friends;
         const friendDetails = await UserModel.find(
-            { email: { $in: friendEmails } },
+            {email: {$in: friendEmails}},
             'email userName avatar' // Only fetch these fields
         );
 
-        res.status(200).json({ data: friendDetails });
+        res.status(200).json({data: friendDetails});
     } catch (error) {
         console.error('Error fetching friends:', error);
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({error: 'Internal server error'});
     }
 });
-
 
 
 const chatConnections = new Map(); // Map<username, WebSocket>
@@ -1086,6 +1082,25 @@ io.on('connection', (socket) => {
 });
 
 
+
+
+app.get('/api/stock/ownership', isAuthenticated, async (req, res) => {
+    const {stockCode} = req.query;
+    const user = req.session.username;
+
+    if (!stockCode) {
+        return res.status(400).json({error: 'Stock code is required'});
+    }
+
+    try {
+        const userStock = await StockForUsers.findOne({user, stockCode});
+        const ownsStock = !!userStock;
+        res.status(200).json({ownsStock});
+    } catch (error) {
+        console.error('Error checking stock ownership:', error);
+        res.status(500).json({error: 'Internal server error'});
+    }
+});
 
 server.listen(PORT, function (err) {
     if (err) console.log(err);

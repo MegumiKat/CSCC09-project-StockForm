@@ -41,13 +41,24 @@ const UserProfile = () => {
         setAvatarUrl(e.target.value);
     };
 
+    const validateImageUrl = (url) => {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(true); // 图片加载成功
+            img.onerror = () => reject(false); // 图片加载失败
+            img.src = url;
+        });
+    };
+
     const handleAvatarUrlSave = async () => {
         if (!avatarUrl.trim()) {
-            setError('Please provide a valid URL or Base64 string for the avatar.');
+            setError('Please provide a valid URL for the avatar.');
             return;
         }
 
         try {
+            // 验证URL是否是图片
+            await validateImageUrl(avatarUrl);
             const response = await axios.post(
                 `${API_BASE_URL}/UserInfo/avatar`,
                 { avatarUrl },
@@ -57,21 +68,25 @@ const UserProfile = () => {
             setSuccessMessage('Avatar updated successfully.');
             setError('');
         } catch (err) {
-            console.error('Error updating avatar URL:', err);
-            setError('Failed to update avatar URL.');
+            if (!err) {
+                setError('The provided URL is not a valid image.');
+            } else {
+                console.error('Error updating avatar URL:', err);
+                setError('Failed to update avatar URL.');
+            }
             setSuccessMessage('');
         }
     };
 
     const handleSave = async () => {
-        if (!formData.userName.trim() || !formData.email.trim()) {
-            setError('Name and Email cannot be empty.');
+        if (!formData.userName.trim()) {
+            setError('Name cannot be empty.');
             setSuccessMessage('');
             return;
         }
 
         try {
-            const response = await axios.post(`${API_BASE_URL}/UserInfo/update`, formData, { withCredentials: true });
+            const response = await axios.post(`${API_BASE_URL}/UserInfo/update`, { userName: formData.userName }, { withCredentials: true });
             setUser(response.data.data);
             setEditing(false);
             setError('');
@@ -129,7 +144,7 @@ const UserProfile = () => {
                             type="email"
                             name="email"
                             value={formData.email}
-                            onChange={handleChange}
+                            disabled
                         />
                     </label>
                     <div className="avatar-url">
