@@ -296,14 +296,13 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
         // Use await with findOne and remove the callback
         const user = await UserModel.findOne({email: email});
         if (!user) {
-            res.status(400).send("Email not registered");
+            res.status(400).send("Incorrect password or email");
             return;
         }
 
-        // Use await with bcrypt's compare to handle it asynchronously
         const isMatch = await compare(password, user.password);
         if (!isMatch) {
-            res.status(400).send("Incorrect password");
+            res.status(400).send("Incorrect password or email");
             return;
         }
 
