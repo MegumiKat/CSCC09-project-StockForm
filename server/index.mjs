@@ -15,6 +15,8 @@ import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
 import yahooFinance from 'yahoo-finance2';
+import * as cheerio from 'cheerio';
+import axios from 'axios';
 
 
 import UserModel from "./Model/User.mjs";
@@ -626,14 +628,63 @@ app.get('/api/stock/earnings', isAuthenticated, (req, res) => {
 });
 
 // GET /api/stock/news?category=XXX
-app.get('/api/stock/news', isAuthenticated, (req, res) => {
-    finnHubClient.marketNews("general", {}, (error, data, response) => {
-        if (error) {
-            return res.status(500).json({error: 'Failed to retrieve data'});
-        }
-        res.status(200).json(data);
-    });
+// app.get('/api/stock/news', isAuthenticated, (req, res) => {
+//     finnHubClient.marketNews("general", {}, (error, data, response) => {
+//         if (error) {
+//             return res.status(500).json({error: 'Failed to retrieve data'});
+//         }
+//         res.status(200).json(data);
+//     });
+// });
+
+app.get('/api/stock/news', isAuthenticated, async (req, res) => {
+    try {
+        const news = await new Promise((resolve, reject) => {
+            finnHubClient.marketNews("general", {}, (error, data) => {
+                if (error) return reject(error);
+                resolve(data);
+            });
+        });
+
+        // Replace placeholder images with real ones
+        const updatedNews = await Promise.all(
+            news.map(async (newsItem) => {
+                if (newsItem.image === "https://static2.finnhub.io/file/publicdatany/finnhubimage/market_watch_logo.png") {
+                    const realImage = await fetchImageFromPage(newsItem.url);
+                    return { ...newsItem, image: realImage || newsItem.image }; // Keep the placeholder if scraping fails
+                }
+                return newsItem;
+            })
+        );
+
+        res.status(200).json(updatedNews);
+    } catch (error) {
+        console.error('Error fetching news:', error);
+        res.status(500).json({ error: 'Failed to retrieve news' });
+    }
 });
+
+async function fetchImageFromPage(url) {
+    try {
+        const response = await axios.get(url, {
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Referer': 'https://www.google.com',
+            },
+            timeout: 10000,
+        });
+        const $ = cheerio.load(response.data);
+        const ogImage = $('meta[property="og:image"]').attr('content');
+        return ogImage || null;
+    } catch (error) {
+        console.error(`Error scraping image from ${url}:`, error.message);
+        if (error.response?.status === 403) {
+            console.log('403 error detected, consider using a proxy or headless browser.');
+        }
+        return null;
+    }
+}
 
 // GET /api/stock/recommendation?symbol=XXX
 app.get('/api/stock/recommendation', isAuthenticated, (req, res) => {
