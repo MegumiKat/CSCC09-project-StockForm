@@ -61,6 +61,15 @@ const FriendList = () => {
         return <div className="friend-list-container"><p>Loading friend list...</p></div>;
     }
 
+    if (error) {
+        return (
+            <div className="friend-list-container">
+                <h2>Error</h2>
+                <p>{error}</p>
+            </div>
+        );
+    }
+
     if (!friends.length) {
         return (
             <div className="friend-list-container">
