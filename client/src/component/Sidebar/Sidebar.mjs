@@ -45,6 +45,9 @@ const Sidebar = ({ setIsAuthenticated }) => {
                 <li>
                     <NavLink to="/pending" className={getActiveClass}>Friends</NavLink>
                 </li>
+                <li>
+                    <NavLink to="/ranking" className={getActiveClass}>Ranking</NavLink>
+                </li>
             </ul>
             <div className="logout-section">
                 <button

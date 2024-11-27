@@ -15,6 +15,7 @@ import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
 import yahooFinance from 'yahoo-finance2';
+import axios from 'axios';
 
 
 import UserModel from "./Model/User.mjs";
@@ -119,15 +120,22 @@ mongoose.connect(process.env.MONGODB_URL)
     .catch(() => {
         console.log("Failed connection")
     });
-
-const newPending = new UserFriendsPending({
+const existingPending = await UserFriendsPending.findOne({
     user: 'delun.alan.sun@gmail.com',
-    pendingRequests: [{
-        from: 'zhanglianhao2003@outlook.com',
-        status: 'pending'
-    }]
+    'pendingRequests.from': 'delun.sun@mail.utoronto.ca',
+    'pendingRequests.status': 'pending'
 });
-await newPending.save();
+
+if (!existingPending){
+    const newPending = new UserFriendsPending({
+        user: 'delun.alan.sun@gmail.com',
+        pendingRequests: [{
+            from: 'delun.sun@mail.utoronto.ca',
+            status: 'pending'
+        }]
+    });
+    await newPending.save();
+}
 app.use(sessionMiddleware);
 
 app.use(`/oauth`, oauth);
@@ -583,6 +591,19 @@ app.get('/api/stock/quote', isAuthenticated, (req, res) => {
         res.status(200).json(data);
     });
 });
+
+const fetchStockPrice = async (symbol) => {
+    try {
+        finnHubClient.quote(symbol, (error, data, response) => {
+            if (!error){
+                return data.c;
+            }
+        });
+    } catch (error) {
+        console.error(`Error fetching price for ${symbol}:`, error.message);
+        throw new Error(`Failed to fetch price for symbol: ${symbol}`);
+    }
+};
 
 // GET /api/stock/companyProfile2?symbol=XXX
 app.get('/api/stock/companyProfile2', isAuthenticated, (req, res) => {
@@ -1104,6 +1125,65 @@ app.post('/api/friends/reject', isAuthenticated, async (req, res) => {
         res.status(200).json({ message: 'Friend request rejected.' });
     } catch (err) {
         console.error('Error rejecting friend request:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+// index.mjs (continued)
+
+// GET /api/ranking
+app.get('/api/ranking', isAuthenticated, async (req, res) => {
+    try {
+        // Fetch all users
+        const users = await UserModel.find({}, 'email userName account').lean();
+
+        // Fetch all users' stocks
+        const stocks = await StockForUsers.find({}, 'user stockCode volume').lean();
+
+        // Group stocks by user
+        const userStocksMap = {};
+        stocks.forEach(stock => {
+            const user = stock.user; // Username
+            if (!userStocksMap[user]) {
+                userStocksMap[user] = [];
+            }
+            userStocksMap[user].push(stock);
+        });
+
+        // Collect unique stock symbols
+        const uniqueSymbols = Array.from(new Set(stocks.map(stock => stock.stockCode)));
+
+        // Fetch current prices for all unique symbols in parallel using fetchStockPrice
+        const pricePromises = uniqueSymbols.map(symbol => fetchStockPrice(symbol));
+        const prices = await Promise.all(pricePromises);
+        const symbolPriceMap = {};
+        uniqueSymbols.forEach((symbol, index) => {
+            symbolPriceMap[symbol] = prices[index];
+        });
+
+        // Calculate total assets for each user
+        const userAssets = users.map(user => {
+            const username = user.userName;
+            const account = user.account;
+            const userStocks = userStocksMap[username] || [];
+            let stocksTotal = 0;
+            userStocks.forEach(stock => {
+                const price = symbolPriceMap[stock.stockCode] || 0;
+                stocksTotal += price * stock.volume;
+            });
+            const totalAsset = account + stocksTotal;
+            return {
+                email: user.email,
+                userName: username,
+                totalAsset: totalAsset
+            };
+        });
+
+        // Sort users by totalAsset descending
+        userAssets.sort((a, b) => b.totalAsset - a.totalAsset);
+
+        res.status(200).json({ ranking: userAssets });
+    } catch (err) {
+        console.error('Error fetching ranking:', err);
         res.status(500).json({ error: 'Internal server error.' });
     }
 });
