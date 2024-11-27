@@ -9,6 +9,8 @@ import SingleStock from './component/SingleStock/SingleStock.js';
 import CompanyNews from './component/Company/CompanyNews.mjs';
 import CompanyPurchase from './component/Company/CompanyPurchase.mjs';
 import FavouriteHome from './component/Favourites/FavouritesHome.mjs';
+import { connectSocket } from './component/socket.mjs';
+import { SocketProvider } from './component/SocketContext.mjs';
 import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
 
 function App() {
@@ -16,8 +18,16 @@ function App() {
         () => JSON.parse(sessionStorage.getItem('isAuthenticated')) || false
     );
 
+    const socketURL = process.env.REACT_APP_SOCKET_URL;
+
     useEffect(() => {
         sessionStorage.setItem('isAuthenticated', JSON.stringify(isAuthenticated));
+        if(isAuthenticated){
+            const sessionId = sessionStorage.getItem("socketSessionId");
+            if (sessionId) {
+                connectSocket(socketURL);
+            }
+        }
     }, [isAuthenticated]);
 
     return (
@@ -26,6 +36,7 @@ function App() {
                 {isAuthenticated ? (
                     <>
                         <Sidebar setIsAuthenticated={setIsAuthenticated} />
+                        <SocketProvider>
                         <div className="content">
                             <Routes>
                                 <Route path="/favourites" element={<FavouriteHome />} />
@@ -39,6 +50,7 @@ function App() {
                                 <Route path="*" element={<Navigate to="/" />} />
                             </Routes>
                         </div>
+                        </SocketProvider>
                     </>
                 ) : (
                     <Routes>

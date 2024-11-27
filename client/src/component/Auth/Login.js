@@ -11,7 +11,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import {useRouter} from "../routes/user-router";
 import {Iconify} from "../iconify/iconify.js";
 import axios from "axios";
-import {connectSocket} from "../socket.mjs";
+// import {connectSocket} from "../socket.mjs";
 
 import {Link} from "react-router-dom";
 
@@ -19,7 +19,7 @@ export function Login({ setIsAuthenticated }) {
     const router = useRouter();
 
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
-    const socketURL = process.env.REACT_APP_SOCKET_URL;
+    // const socketURL = process.env.REACT_APP_SOCKET_URL;
 
     const [showPassword, setShowPassword] = useState(false);
     const [password, setPassword] = useState("");
@@ -51,7 +51,7 @@ export function Login({ setIsAuthenticated }) {
             const response = await axios.post(`${API_BASE_URL}/auth/signin`, {email, password}, { withCredentials: true });
             if (response.status === 200) {
                 // socket connection
-                connectSocket(socketURL);
+                // connectSocket(socketURL);
 
                 router.push("/");
                 setIsAuthenticated(true);
