@@ -405,7 +405,7 @@ app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
         } else {
             await StockForUsers.create({user: user, stockCode: symbol, totalCost, volume});
         }
-
+        io.emit('rankingUpdated');
         res.status(200).json({message: 'Stock purchased successfully'});
 
     } catch (error) {
@@ -464,7 +464,7 @@ app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
             userStock.totalCost -= totalSale;
             await userStock.save();
         }
-
+        io.emit('rankingUpdated');
         res.status(200).json({message: 'Stock sold successfully'});
 
     } catch (error) {
@@ -593,18 +593,20 @@ app.get('/api/stock/quote', isAuthenticated, (req, res) => {
 });
 
 const fetchStockPrice = async (symbol) => {
-    try {
+    return new Promise((resolve, reject) => {
         finnHubClient.quote(symbol, (error, data, response) => {
-            if (!error){
-                return data.c;
+            if (error) {
+                console.error(`FinnHub API error for ${symbol}:`, error.message);
+                return reject(new Error(`Failed to retrieve data for symbol: ${symbol}`));
             }
+            if (!data || typeof data.c !== 'number') {
+                console.error(`Invalid data received for ${symbol}:`, data);
+                return reject(new Error(`Invalid data for symbol: ${symbol}`));
+            }
+            resolve(data.c); // 'c' represents the current price
         });
-    } catch (error) {
-        console.error(`Error fetching price for ${symbol}:`, error.message);
-        throw new Error(`Failed to fetch price for symbol: ${symbol}`);
-    }
+    });
 };
-
 // GET /api/stock/companyProfile2?symbol=XXX
 app.get('/api/stock/companyProfile2', isAuthenticated, (req, res) => {
     const {symbol} = req.query;
@@ -1128,7 +1130,51 @@ app.post('/api/friends/reject', isAuthenticated, async (req, res) => {
         res.status(500).json({ error: 'Internal server error.' });
     }
 });
-// index.mjs (continued)
+
+
+// Remove Friend
+app.post('/api/friends/remove', isAuthenticated, async (req, res) => {
+    const { friendUsername } = req.body;
+
+    if (!friendUsername) {
+        return res.status(400).json({ error: 'friendUsername is required.' });
+    }
+
+    const userUsername = req.session.username;
+
+    try {
+        // Remove the friend from the user's friends list
+        const [updatedUserFriends, updatedFriendFriends] = await Promise.all([
+            UserFriends.findOneAndUpdate(
+                { user: userUsername },
+                { $pull: { friends: friendUsername } },
+                { new: true }
+            ),
+            UserFriends.findOneAndUpdate(
+                { user: friendUsername },
+                { $pull: { friends: userUsername } },
+                { new: true }
+            )
+        ]);
+
+        // Emit real-time notifications to both users
+        io.to(userUsername).emit('friendRemoved', {
+            friendUsername,
+            message: 'You have removed a friend.'
+        });
+
+        io.to(friendUsername).emit('friendRemoved', {
+            user: userUsername,
+            message: 'A friend has removed you.'
+        });
+
+        res.status(200).json({ message: 'Friend removed successfully.' });
+    } catch (err) {
+        console.error('Error removing friend:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
 
 // GET /api/ranking
 app.get('/api/ranking', isAuthenticated, async (req, res) => {
@@ -1148,25 +1194,26 @@ app.get('/api/ranking', isAuthenticated, async (req, res) => {
             }
             userStocksMap[user].push(stock);
         });
-
+        //console.log(userStocksMap);
         // Collect unique stock symbols
         const uniqueSymbols = Array.from(new Set(stocks.map(stock => stock.stockCode)));
-
         // Fetch current prices for all unique symbols in parallel using fetchStockPrice
         const pricePromises = uniqueSymbols.map(symbol => fetchStockPrice(symbol));
         const prices = await Promise.all(pricePromises);
+        //console.log(prices);
         const symbolPriceMap = {};
         uniqueSymbols.forEach((symbol, index) => {
             symbolPriceMap[symbol] = prices[index];
         });
-
+        //console.log(symbolPriceMap);
         // Calculate total assets for each user
         const userAssets = users.map(user => {
-            const username = user.userName;
+            const username = user.email;
             const account = user.account;
             const userStocks = userStocksMap[username] || [];
             let stocksTotal = 0;
             userStocks.forEach(stock => {
+                console.log(stock);
                 const price = symbolPriceMap[stock.stockCode] || 0;
                 stocksTotal += price * stock.volume;
             });
