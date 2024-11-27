@@ -32,7 +32,7 @@ export function Login({ setIsAuthenticated }) {
 
     const handleSignIn = useCallback(async () => {
         setLoading(true);
-        setErrorMessage("");
+        setErrorMessage(""); // Clear previous errors
 
         if (!email) {
             setErrorMessage("Email is required");
@@ -45,19 +45,16 @@ export function Login({ setIsAuthenticated }) {
             return;
         }
 
-
-
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/signin`, {email, password}, { withCredentials: true });
+            const response = await axios.post(`${API_BASE_URL}/auth/signin`, { email, password }, { withCredentials: true });
             if (response.status === 200) {
-                // socket connection
-                connectSocket(socketURL);
-
+                connectSocket(socketURL); // socket connection
                 router.push("/");
                 setIsAuthenticated(true);
             }
         } catch (error) {
-            setErrorMessage(error.response?.data?.message || "Sign-in failed. Please try again.");
+            const message = error.response?.data || "用户名或者密码错误"; // Use the server response or default message
+            setErrorMessage(message);
             console.error("Sign-in failed:", error);
         } finally {
             setLoading(false);
@@ -72,13 +69,8 @@ export function Login({ setIsAuthenticated }) {
                 label="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                error={!!errorMessage && errorMessage.toLowerCase().includes("email")}
-                helperText={errorMessage.toLowerCase().includes("email") ? errorMessage : ""}
-                slotProps={{
-                    inputLabel: {
-                        shrink: true
-                    }
-                }}
+                error={!!errorMessage}
+                helperText={errorMessage} // Display error message for email field
                 className="login-textfield"
             />
 
@@ -93,23 +85,20 @@ export function Login({ setIsAuthenticated }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? "text" : "password"}
-                error={!!errorMessage && errorMessage.toLowerCase().includes("password")}
-                helperText={errorMessage.toLowerCase().includes("password") ? errorMessage : ""} 
-                slotProps={{
-                    inputLabel: {shrink: true},
-                    input: {
-                        endAdornment: (
-                            <InputAdornment position="end">
-                                <IconButton
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    edge="end"
-                                    className="login-icon-button"
-                                >
-                                    <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"}/>
-                                </IconButton>
-                            </InputAdornment>
-                        )
-                    }
+                error={!!errorMessage}
+                helperText={errorMessage} // Display error message for password field
+                InputProps={{
+                    endAdornment: (
+                        <InputAdornment position="end">
+                            <IconButton
+                                onClick={() => setShowPassword(!showPassword)}
+                                edge="end"
+                                className="login-icon-button"
+                            >
+                                <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"} />
+                            </IconButton>
+                        </InputAdornment>
+                    ),
                 }}
             />
 
