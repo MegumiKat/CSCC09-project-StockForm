@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import './Sidebar.css';
 import { FaSignOutAlt } from 'react-icons/fa';
 import axios from 'axios';
+import { disconnectSocket } from '../socket.mjs';
 
 const Sidebar = ({ setIsAuthenticated }) => {
     const navigate = useNavigate();
@@ -16,6 +17,7 @@ const Sidebar = ({ setIsAuthenticated }) => {
             if (response.status === 200) {
                 setIsAuthenticated(false);
                 sessionStorage.removeItem('isAuthenticated');
+                disconnectSocket();
                 navigate('/login');
             }
         } catch (error) {

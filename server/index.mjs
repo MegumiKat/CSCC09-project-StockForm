@@ -67,19 +67,31 @@ const io = new Server(server, {
 
 io.use((socket, next) => {
     const req = socket.request;
+
+    // Attempt to retrieve session ID from client
+    const sessionId = socket.handshake.auth.sessionId;
+    if (sessionId) {
+        req.sessionID = sessionId;
+    }
+
     sessionMiddleware(req, {}, (err) => {
         if (err) {
             console.error("Session middleware error:", err);
             return next(new Error("Unauthorized"));
         }
+
         if (!req.session?.username) {
-            console.error("User is not authenticated.");
+            console.error("User not authenticated. No username in session.");
             return next(new Error("User not authenticated"));
         }
+
+        // Attach the username to the socket
+        socket.username = req.session.username;
 
         next();
     });
 });
+
 
 
 const transporter = nodemailer.createTransport({
@@ -307,6 +319,7 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
         //         sameSite: "none",
         //     })
         // );
+        await UserModel.updateOne({email: email}, {status: "online"});
         res.status(200).send("Signin successful");
     } catch (error) {
         console.log("Internal error:", error);
@@ -315,8 +328,9 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
 });
 
 
-app.post('/api/logout', (req, res) => {
+app.post('/api/logout', async (req, res) => {
     if (req.session) {
+        await UserModel.updateOne({email: req.session.username}, {status: "offline"});
         req.session.destroy((err) => {
             if (err) {
                 console.error('Error destroying session:', err);
@@ -915,7 +929,7 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
         const friendEmails = friendsData.friends;
         const friendDetails = await UserModel.find(
             {email: {$in: friendEmails}},
-            'email userName avatar' // Only fetch these fields
+            'email userName avatar status' // Only fetch these fields
         );
 
         res.status(200).json({data: friendDetails});
@@ -1062,24 +1076,23 @@ app.post('/api/UserInfo/avatar', isAuthenticated, async (req, res) => {
 
 // socket io
 
-io.on('connection', (socket) => {
-    const username = socket.request.session.username;
-    console.log("User connected:", username);
-    if (!username) {
-        socket.disconnect();
-        return;
-    }
+io.on("connection", (socket) => {
+    const username = socket.username;
 
-    socket.on('user_status', (status) => {
-        socket.broadcast.emit('user_status', {username, status});
+    console.log(`User connected: ${username}`);
+
+    // Notify other clients about the user's online status
+    socket.broadcast.emit("user_status", { username, status: "online" });
+
+    // Handle disconnection
+    socket.on("disconnect", () => {
+        console.log(`User disconnected: ${username}`);
+
+        // Notify others that the user is offline
+        socket.broadcast.emit("user_status", { username, status: "offline" });
     });
-
-    socket.on('disconnect', () => {
-        console.log("User disconnected:", username);
-        socket.broadcast.emit('user_status', {username, status: 'offline'});
-    });
-
 });
+
 
 
 

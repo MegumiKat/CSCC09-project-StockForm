@@ -27,6 +27,10 @@ const UserSchema = new mongoose.Schema({
     avatar: {
         type: String,
         default: generateRandomAvatar
+    },
+    status: {
+        type: String,
+        default: "offline"
     }
 });
 
