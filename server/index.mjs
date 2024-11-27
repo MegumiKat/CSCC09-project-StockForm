@@ -24,7 +24,7 @@ import StockForUsers from './Model/StockForUsers.mjs';
 import FavouriteStock from './Model/FavouriteStock.mjs';
 import ChatMessage from './Model/ChatMessage.mjs';
 import UserFriends from './Model/UserFriends.mjs';
-import UserFriendsPending from './Model/UsersFriendsPending.mjs'
+import UserFriendsPending from './Model/UserFriendsPending.mjs'
 
 dotenv.config();
 
@@ -120,7 +120,14 @@ mongoose.connect(process.env.MONGODB_URL)
         console.log("Failed connection")
     });
 
-
+const newPending = new UserFriendsPending({
+    user: 'delun.alan.sun@gmail.com',
+    pendingRequests: [{
+        from: 'zhanglianhao2003@outlook.com',
+        status: 'pending'
+    }]
+});
+await newPending.save();
 app.use(sessionMiddleware);
 
 app.use(`/oauth`, oauth);
@@ -942,7 +949,7 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
 // index.mjs (continued)
 
 // Get Pending Friend Requests
-app.get('/api/friends/pending', authenticateToken, async (req, res) => {
+app.get('/api/friends/pending', isAuthenticated, async (req, res) => {
     const userUsername = req.session.username;
 
     try {
@@ -1062,14 +1069,14 @@ app.post('/api/friends/accept', isAuthenticated, async (req, res) => {
 });
 
 // Reject Friend Request
-app.post('/api/friends/reject', authenticateToken, async (req, res) => {
+app.post('/api/friends/reject', isAuthenticated, async (req, res) => {
     const { fromUsername } = req.body;
 
     if (!fromUsername) {
         return res.status(400).json({ error: 'fromUsername is required.' });
     }
 
-    const toUsername = req.user.username;
+    const toUsername = req.session.username;
 
     try {
         // Find the pending request

@@ -1,11 +1,21 @@
+/* src/Components/Friends/FriendsPending.css */
 
 .friends-pending-container {
     padding: 20px;
+    display: flex; /* Enable Flexbox */
+    flex-direction: column; /* Stack children vertically */
+    align-items: center; /* Center children horizontally */
+    justify-content: center; /* Center children vertically if needed */
+    min-height: 80vh; /* Ensure the container takes up sufficient vertical space */
+    box-sizing: border-box; /* Include padding in width and height calculations */
 }
 
 .pending-list {
     list-style: none;
     padding: 0;
+    width: 100%;
+    max-width: 600px; /* Limit the maximum width for better readability */
+    margin: 0 auto; /* Center the list within the container */
 }
 
 .pending-item {
@@ -14,6 +24,8 @@
     align-items: center;
     padding: 10px;
     border-bottom: 1px solid #ccc;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .pending-actions {
@@ -21,13 +33,20 @@
     gap: 10px;
 }
 
-.accept-button {
-    background-color: #4CAF50;
+.accept-button,
+.reject-button {
+    background-color: #4CAF50; /* Default to accept-button color */
     border: none;
     color: white;
     padding: 5px 10px;
     cursor: pointer;
     border-radius: 4px;
+    flex-shrink: 0; /* Prevent buttons from shrinking */
+    font-size: 0.9em; /* Slightly smaller font for buttons */
+}
+
+.accept-button {
+    background-color: #4CAF50;
 }
 
 .accept-button:hover {
@@ -36,21 +55,23 @@
 
 .reject-button {
     background-color: #f44336;
-    border: none;
-    color: white;
-    padding: 5px 10px;
-    cursor: pointer;
-    border-radius: 4px;
 }
 
 .reject-button:hover {
     background-color: #da190b;
 }
 
-.error-message {
-    color: red;
+.error-message,
+.success-message {
+    color: red; /* Default to error-message color */
+    margin-top: 10px;
+    text-align: center; /* Center the text */
+    width: 100%;
+    max-width: 600px; /* Match the pending-list max-width */
 }
 
 .success-message {
     color: green;
 }
+
+

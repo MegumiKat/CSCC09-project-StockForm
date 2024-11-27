@@ -2,14 +2,14 @@
 
 import React, { useState, useEffect, useContext } from 'react';
 import axios from 'axios';
-import { SocketContext } from '../../contexts/SocketContext.mjs';
-import {getSocket} from "../socket.mjs";
+import { useSocket } from "../SocketContext.mjs";
 import './FriendsPending.css';
 
 const FriendsPending = () => {
     const [pendingRequests, setPendingRequests] = useState([]);
     const [error, setError] = useState('');
-    const socket = getSocket();
+    const socket = useSocket();
+    const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     useEffect(() => {
         fetchPendingRequests();
@@ -39,7 +39,7 @@ const FriendsPending = () => {
 
     const fetchPendingRequests = async () => {
         try {
-            const response = await axios.get('/api/friends/pending', {withCredentials: true});
+            const response = await axios.get(`${API_BASE_URL}/friends/pending`, {withCredentials: true});
             setPendingRequests(response.data.pendingRequests);
         } catch (err) {
             console.error('Error fetching pending friend requests:', err);
@@ -49,7 +49,7 @@ const FriendsPending = () => {
 
     const handleAccept = async (fromUsername) => {
         try {
-            await axios.post('/api/friends/accept', { fromUsername }, {withCredentials: true});
+            await axios.post(`${API_BASE_URL}/friends/accept`, { fromUsername }, {withCredentials: true});
             // Remove the accepted request from state
             setPendingRequests(pendingRequests.filter(req => req.from !== fromUsername));
         } catch (err) {
@@ -60,7 +60,7 @@ const FriendsPending = () => {
 
     const handleReject = async (fromUsername) => {
         try {
-            await axios.post('/api/friends/reject', { fromUsername }, {withCredentials: true});
+            await axios.post(`${API_BASE_URL}/friends/reject`, { fromUsername }, {withCredentials: true});
             // Remove the rejected request from state
             setPendingRequests(pendingRequests.filter(req => req.from !== fromUsername));
         } catch (err) {
