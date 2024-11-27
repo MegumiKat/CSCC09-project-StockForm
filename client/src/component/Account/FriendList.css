@@ -36,3 +36,19 @@
     height: 40px;
     border-radius: 50%;
 }
+
+.status-circle {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-left: 10px;
+}
+
+.status-circle.online {
+    background-color: green;
+}
+
+.status-circle.offline {
+    background-color: red;
+}
