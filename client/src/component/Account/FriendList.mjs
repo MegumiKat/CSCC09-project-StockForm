@@ -1,4 +1,3 @@
-// FriendList.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import "./FriendList.css";
@@ -106,10 +105,11 @@ const FriendList = () => {
 
     return (
         <div className="friend-list-container">
-            <div className="friend-display">
+            <div
+                className={`friend-display ${selectedFriend ? "open-chat" : ""}`}
+            >
                 <div className="friend-row header">
                     <span>Index</span>
-                    
                     <span>Username</span>
                     <span>Avatar</span>
                     <span>Status</span>
@@ -117,11 +117,10 @@ const FriendList = () => {
                 {friends.map((friend, index) => (
                     <div
                         key={index}
-                        className="friend-row"
+                        className={`friend-row ${selectedFriend?.email === friend.email ? "selected" : ""}`}
                         onClick={() => handleFriendClick(friend)}
                     >
                         <span>{index + 1}</span>
-                        
                         <span>{friend.userName}</span>
                         <span>
                             <img
@@ -141,10 +140,11 @@ const FriendList = () => {
                 ))}
             </div>
 
-            {/* Conditionally render Chatting component */}
-            {selectedFriend && currentUser && (
-                <Chatting currentUser={currentUser} friend={selectedFriend} />
-            )}
+            <div className={`chat-area ${selectedFriend ? "" : "hidden"}`}>
+                {selectedFriend && currentUser && (
+                    <Chatting currentUser={currentUser} friend={selectedFriend} />
+                )}
+            </div>
         </div>
     );
 };

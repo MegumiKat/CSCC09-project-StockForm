@@ -2,16 +2,19 @@
     display: flex;
     flex-direction: row;
     height: auto; /* Adjust based on your layout */
+    transition: all 0.5s ease-in-out; /* Smooth transition for resizing */
 }
 
 .friend-display {
-    width: 45%;
+    width: 100%; /* Default width when no chat is open */
     overflow-y: auto;
     border-right: 1px solid #ccc;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    transition: all 0.5s ease-in-out; /* Smooth transition for resizing */
 }
+
 
 .friend-row {
     display: flex;
@@ -19,11 +22,20 @@
     padding: 10px;
     border-bottom: 1px solid #ccc;
     background-color: #f9f9f9;
+    transition: background-color 0.3s ease; /* Smooth background transition */
+    cursor: pointer; /* Show a pointer cursor to indicate clickability */
+}
+
+.friend-row:hover {
+    background-color: #e0f7fa; /* Light blue hover effect */
+    border-left: 4px solid #00838f; /* Optional: Add a border to emphasize hover */
 }
 
 .friend-row.header {
     font-weight: bold;
     background-color: #e0e0e0;
+    cursor: default;
+    pointer-events: none;
 }
 
 .friend-row span {
@@ -56,4 +68,31 @@
 
 .status-circle.offline {
     background-color: red;
+}
+
+.friend-display.open-chat {
+    width: 45%; /* Adjusted width when chat is open */
+}
+
+.chat-area {
+    width: 55%; /* Space allocated for chat */
+    display: flex;
+    flex-direction: column;
+    background-color: #f9f9f9;
+    transition: all 0.5s ease-in-out; /* Smooth transition for resizing */
+}
+
+.chat-area.hidden {
+    display: none; /* Hide chat area when no chat is open */
+}
+
+.friend-row.selected {
+    background-color: #aee3eb; /* Light blue background for selected row */
+    border-left: 4px solid #0d6efd; /* Blue border to emphasize selection */
+    transition: background-color 0.3s ease, border-left 0.3s ease; /* Smooth transition */
+}
+
+.friend-row:hover:not(.selected) {
+    background-color: #e0f7fa; /* Hover color for non-selected rows */
+    border-left: 4px solid #00838f;
 }
