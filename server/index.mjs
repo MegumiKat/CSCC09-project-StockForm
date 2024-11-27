@@ -257,6 +257,7 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
         await UserModel.create({email: email, password: hashedPassword});
         req.session.username = email;
         const userFriendInitialize = await UserFriends.create({user: email, friends: []});
+        io.emit('rankingUpdated');
         res.status(200).send("User created");
     } catch (error) {
         console.log("Internal error:", error);
