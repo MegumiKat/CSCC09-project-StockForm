@@ -22,7 +22,7 @@ import VerificationModel from "./Model/Verification.mjs";
 import Stock from './Model/Stock.mjs';
 import StockForUsers from './Model/StockForUsers.mjs';
 import FavouriteStock from './Model/FavouriteStock.mjs';
-import ChatMessage from './Model/ChatMessage.mjs';
+import Chat from './Model/ChatMessage.mjs';
 import UserFriends from './Model/UserFriends.mjs';
 
 dotenv.config();
@@ -711,84 +711,6 @@ app.get('/api/UserInfo/', isAuthenticated, async (req, res) => {
     }
 });
 
-// app.get('/api/user/financials', isAuthenticated, async (req, res) => {
-//     try {
-//         const userId = req.session.username;
-//         if (!userId) {
-//             return res.status(400).json({ error: 'User ID is required' });
-//         }
-//         const userStocks = await StockForUsers.find({ user: userId });
-//         const totalSpent = userStocks.reduce((sum, stock) => sum + stock.buyPrice * stock.volume, 0);
-//         const user = await UserModel.findOne({ email: userId });
-//         if (!user) {
-//             return res.status(404).json({ error: 'User not found.' });
-//         }
-//         const remainingBalance = user.account - totalSpent;
-//         user.account = remainingBalance;
-//         await user.save();
-//         res.status(200).json({
-//             data: {
-//                 totalSpent: totalSpent.toFixed(2),
-//                 remainingBalance: remainingBalance.toFixed(2),
-//             },
-//         });
-//     } catch (error) {
-//         console.error('Error calculating or updating user financials:', error);
-//         res.status(500).json({ error: 'Internal server error' });
-//     }
-// });
-
-// async function getHistoricalData(symbol) {
-//     const result = await yahooFinance.historical(symbol, { period1: '2024-11-01', period2: '2024-11-07' });
-//     console.log(result);
-// }
-//
-// getHistoricalData('AAPL');  // Fetches historical data for Apple (AAPL)
-
-
-// const companySymbols = [
-//     'AAPL','GOOGL', 'AMZN', 'MSFT', 'TSLA', 'FB', 'NVDA', 'V', 'JPM', 'JNJ',
-//     'WMT', 'PG', 'DIS', 'MA', 'HD', 'VZ', 'UNH', 'PYPL', 'NFLX', 'ADBE'
-// ];
-
-// async function fetchAndSaveCompanies() {
-//     console.log("start...");
-//     for (const symbol of companySymbols) {
-//         try {
-//             await new Promise((resolve, reject) => {
-//                 finnHubClient.companyProfile2({ symbol }, async (error, data) => {
-//                     if (error) {
-//                         console.error(`拿不到数据: ${symbol}`, error);
-//                         return reject(error);
-//                     }
-
-//                     console.log(`拿到了: ${data.name}`);
-//                     const company = new Stock({
-//                         stockCode: data.ticker,
-//                         stockCompanyName: data.name,
-//                     });
-
-//                     try {
-//                         await company.save();
-//                         console.log(`保存了: ${data.name}`);
-//                     } catch (dbError) {
-//                         console.error(`没保存: ${data.name}`, dbError);
-//                     }
-
-//                     resolve();
-//                 });
-//             });
-//         } catch (error) {
-//             console.error(`${symbol}错误`, error);
-//         }
-//     }
-
-//     console.log('所有保存');
-//     mongoose.connection.close();
-// }
-
-// fetchAndSaveCompanies();
-
 // Define an endpoint to get stock data in given period for a given symbol
 // GET /api/stocks/history/:symbol?time=XXX
 app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
@@ -844,78 +766,6 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
 });
 
 
-// websocket stock trend
-// const finnhubWs = new WebSocket(`wss://ws.finnhub.io?token=${process.env.WS_FRONTEND_KEY}`);
-// const subscriptions = new Map(); // Map<symbol, Set<username>>
-
-// // Handle Finnhub messages centrally
-// finnhubWs.on('message', (message) => {
-//     const data = JSON.parse(message);
-
-//     if (data.type === 'trade') {
-//         data.data.forEach((trade) => {
-//             const symbol = trade.s;
-//             const price = trade.p;
-
-//             // Broadcast price updates to all subscribed clients for the symbol
-//             if (subscriptions.has(symbol)) {
-//                 subscriptions.get(symbol).forEach((clientWs) => {
-//                     if (clientWs.readyState === WebSocket.OPEN) {
-//                         clientWs.send(JSON.stringify({price}));
-//                     }
-//                 });
-//             }
-//         });
-//     }
-// });
-
-// finnhubWs.on('open', () => console.log('Connected to Finnhub WebSocket.'));
-// finnhubWs.on('close', () => console.log('Finnhub WebSocket closed.'));
-// finnhubWs.on('error', (err) => console.error('Finnhub WebSocket error:', err));
-
-// // Handle WebSocket route for client connections
-// app.ws('/ws/stock', (ws, req) => {
-//     sessionMiddleware(req, {}, async () => {
-//         console.log('WebSocket connection received');
-//         const {symbol} = req.query;
-//         const username = req.session.username; // Now accessible
-
-//         if (!username) {
-//             ws.send(JSON.stringify({error: 'User not authenticated'}));
-//             ws.close();
-//             return;
-//         }
-
-//         // Add client WebSocket to the subscription list for the symbol
-//         if (!subscriptions.has(symbol)) {
-//             subscriptions.set(symbol, new Set());
-//             // Subscribe Finnhub WebSocket to this symbol
-//             finnhubWs.send(JSON.stringify({type: 'subscribe', symbol}));
-//         }
-//         subscriptions.get(symbol).add(ws);
-
-//         console.log(`User ${username} subscribed to ${symbol}`);
-//         console.log('Current subscriptions:', subscriptions);
-
-//         // Handle client WebSocket closure
-//         ws.on('close', () => {
-//             console.log(`User ${username} unsubscribed from ${symbol}`);
-//             if (subscriptions.has(symbol)) {
-//                 const clients = subscriptions.get(symbol);
-//                 clients.delete(ws);
-
-//                 // If no clients are watching, unsubscribe from Finnhub
-//                 if (clients.size === 0) {
-//                     subscriptions.delete(symbol);
-//                     finnhubWs.send(JSON.stringify({type: 'unsubscribe', symbol}));
-//                     console.log(`No users watching ${symbol}. Unsubscribed.`);
-//                 }
-//             }
-//         });
-//     });
-// });
-
-// websocket real time chatting with friends
 app.get('/api/friends', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
@@ -932,87 +782,19 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
             'email userName avatar status' // Only fetch these fields
         );
 
+        // Sort friends by status: online first, then offline
+        friendDetails.sort((a, b) => {
+            if (a.status === 'online' && b.status === 'offline') return -1; // a comes first
+            if (a.status === 'offline' && b.status === 'online') return 1; // b comes first
+            return 0; // maintain original order if statuses are equal
+        });
+
         res.status(200).json({data: friendDetails});
     } catch (error) {
         console.error('Error fetching friends:', error);
         res.status(500).json({error: 'Internal server error'});
     }
 });
-
-
-const chatConnections = new Map(); // Map<username, WebSocket>
-
-// app.ws('/ws/chat', (ws, req) => {
-
-//     sessionMiddleware(req, {}, async () => {
-
-//         const username = req.session.username; // Now accessible
-//         if (!username) {
-//             ws.send(JSON.stringify({error: 'User not authenticated'}));
-//             ws.close();
-//             return;
-//         }
-
-//         chatConnections.set(username, ws);
-
-//         console.log(`User ${username} connected to chat`);
-
-//         const offlineMessages = await ChatMessage.find({recipient: username, status: 'pending'});
-//         offlineMessages.forEach(async (message) => {
-//             ws.send(
-//                 JSON.stringify({
-//                     sender: message.sender,
-//                     message: message.message,
-//                     timestamp: message.timestamp,
-//                 })
-//             );
-//             message.status = 'delivered';
-//             await message.save();
-//         });
-
-//         ws.on('message', async (message) => {
-//             try {
-//                 const data = JSON.parse(message);
-//                 if (data.type !== 'message') {
-//                     console.log("Invalid message type:", data.type);
-//                     return;
-//                 }
-//                 const recipient = data.recipient;
-//                 const messageText = data.message;
-
-//                 if (!recipient || !messageText) {
-//                     ws.send(JSON.stringify({error: 'Recipient and message are required'}));
-//                     return;
-//                 }
-
-//                 if (!chatConnections.has(recipient)) {
-//                     await ChatMessage.create({
-//                         recipient,
-//                         sender: username,
-//                         message: messageText,
-//                         timestamp: new Date(),
-//                         status: 'pending',
-//                     });
-//                 } else {
-//                     chatConnections.get(recipient).send(
-//                         JSON.stringify({
-//                             sender: username,
-//                             message: messageText,
-//                             timestamp: new Date(),
-//                         })
-//                     );
-//                 }
-//             } catch (error) {
-//                 console.log("Error sending message:", error);
-//             }
-//         });
-
-//         ws.on('close', () => {
-//             chatConnections.delete(username);
-//             console.log(`User ${username} disconnected from chat`);
-//         });
-//     });
-// });
 
 
 app.post('/api/UserInfo/update', isAuthenticated, async (req, res) => {
@@ -1076,25 +858,96 @@ app.post('/api/UserInfo/avatar', isAuthenticated, async (req, res) => {
 
 // socket io
 
-io.on("connection", (socket) => {
-    const username = socket.username;
+const chatPermission = (req, res, next) => {
+    const { sender, receiver } = req.query;
+    const username = req.username;
 
-    console.log(`User connected: ${username}`);
+    if (!sender || !receiver) {
+        return res.status(400).json({ error: "Sender and receiver parameters are required." });
+    }
 
-    // Notify other clients about the user's online status
-    socket.broadcast.emit("user_status", { username, status: "online" });
+    if (username !== sender && username !== receiver) {
+        return res.status(403).json({ error: "Unauthorized access." });
+    }
 
-    // Handle disconnection
-    socket.on("disconnect", () => {
-        console.log(`User disconnected: ${username}`);
+    next();
+};
 
-        // Notify others that the user is offline
-        socket.broadcast.emit("user_status", { username, status: "offline" });
-    });
+
+//GET /api/messages/history?sender=XXX&receiver=YYY
+app.get('/api/messages/history', isAuthenticated, chatPermission, async (req, res) => {
+    const { sender, receiver } = req.query;
+    const users = [sender, receiver].sort();
+
+    try {
+        // Fetch the chat involving the specified users
+        const chat = await Chat.findOne({
+            users,
+        });
+
+        if (!chat) {
+            return res.status(200).json({ data: [] }); // No chat exists yet
+        }
+
+        res.status(200).json({ data: chat.messages });
+    } catch (error) {
+        console.error('Error fetching chat messages:', error);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
 });
 
 
+const onlineUsers = {};
 
+io.on('connection', (socket) => {
+    const username = socket.username;
+    socket.broadcast.emit('user_status', { username, status: 'online' });
+    onlineUsers[username] = socket.id;
+
+    socket.on('send_message', async (data) => {
+        const { sender, receiver, content } = data;
+        const users = [sender, receiver].sort();
+
+        try {
+            let chat = await Chat.findOne({ users });
+            if (!chat) {
+                chat = new Chat({ users });
+            }
+
+            const message = {
+                sender,
+                content,
+                timestamp: new Date(),
+                isRead: false,
+            };
+
+            chat.messages.push(message);
+            await chat.save();
+
+            if (onlineUsers[sender]) {
+                io.to(onlineUsers[sender]).emit('receive_message', message);
+            }
+            if (onlineUsers[receiver]) {
+                io.to(onlineUsers[receiver]).emit('receive_message', message);
+            } else {
+                console.log(`Receiver ${receiver} is offline.`);
+            }
+        } catch (error) {
+            console.error('Error handling send_message:', error);
+        }
+    });
+
+    socket.on('disconnect', async () => {
+        delete onlineUsers[username];
+        console.log(`User disconnected: ${username}`);
+        socket.broadcast.emit('user_status', { username, status: 'offline' });
+        try {
+            await UserModel.updateOne({ email: username }, { status: 'offline' });
+        } catch (error) {
+            console.error(`Error updating status for user: ${username}`, error);
+        }
+    });
+});
 
 
 app.get('/api/stock/ownership', isAuthenticated, async (req, res) => {

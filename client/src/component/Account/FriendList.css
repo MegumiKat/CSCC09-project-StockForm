@@ -1,8 +1,13 @@
 .friend-list-container {
-    padding: 20px;
+    display: flex;
+    flex-direction: row;
+    height: auto; /* Adjust based on your layout */
 }
 
 .friend-display {
+    width: 45%;
+    overflow-y: auto;
+    border-right: 1px solid #ccc;
     display: flex;
     flex-direction: column;
     gap: 10px;

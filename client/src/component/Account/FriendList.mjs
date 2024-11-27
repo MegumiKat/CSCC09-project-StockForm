@@ -1,10 +1,14 @@
+// FriendList.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import "./FriendList.css";
 import { useSocket } from "../SocketContext.mjs";
+import Chatting from "../Chatting/Chatting.mjs";
 
 const FriendList = () => {
     const [friends, setFriends] = useState([]); // To store friend details
+    const [currentUser, setCurrentUser] = useState(null); // To store current user info
+    const [selectedFriend, setSelectedFriend] = useState(null); // To track the selected friend
     const [statuses, setStatuses] = useState({}); // To store online/offline statuses
     const [loading, setLoading] = useState(true); // Loading state
     const [error, setError] = useState(""); // Error state
@@ -13,18 +17,24 @@ const FriendList = () => {
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     useEffect(() => {
+        // Fetch current user info
+        fetchCurrentUser();
+
+        // Fetch friends list
         fetchFriends();
+    }, []);
+
+    useEffect(() => {
+        if (!socket || !currentUser) return;
 
         // Listen for real-time status updates
-        if (socket) {
-            socket.on("user_status", ({ username, status }) => {
-                console.log("Real-time status update received:", { username, status });
-                setStatuses((prevStatuses) => ({
-                    ...prevStatuses,
-                    [username]: status,
-                }));
-            });
-        }
+        socket.on("user_status", ({ username, status }) => {
+            console.log("Real-time status update received:", { username, status });
+            setStatuses((prevStatuses) => ({
+                ...prevStatuses,
+                [username]: status,
+            }));
+        });
 
         // Clean up socket listeners on unmount
         return () => {
@@ -32,7 +42,19 @@ const FriendList = () => {
                 socket.off("user_status");
             }
         };
-    }, [socket]);
+    }, [socket, currentUser]);
+
+    const fetchCurrentUser = async () => {
+        try {
+            const response = await axios.get(`${API_BASE_URL}/UserInfo/`, { withCredentials: true });
+            const userData = response.data.data;
+            setCurrentUser(userData);
+        } catch (err) {
+            console.error("Error fetching current user info:", err);
+            setError("Failed to load user info.");
+            setLoading(false);
+        }
+    };
 
     const fetchFriends = async () => {
         try {
@@ -55,6 +77,10 @@ const FriendList = () => {
             setError("Failed to load friend list.");
             setLoading(false);
         }
+    };
+
+    const handleFriendClick = (friend) => {
+        setSelectedFriend(friend);
     };
 
     if (loading) {
@@ -83,21 +109,25 @@ const FriendList = () => {
             <div className="friend-display">
                 <div className="friend-row header">
                     <span>Index</span>
-                    <span>Email</span>
+                    
                     <span>Username</span>
                     <span>Avatar</span>
                     <span>Status</span>
                 </div>
                 {friends.map((friend, index) => (
-                    <div key={index} className="friend-row">
+                    <div
+                        key={index}
+                        className="friend-row"
+                        onClick={() => handleFriendClick(friend)}
+                    >
                         <span>{index + 1}</span>
-                        <span className="email">{friend.email}</span>
+                        
                         <span>{friend.userName}</span>
                         <span>
                             <img
                                 src={friend.avatar}
                                 alt={`${friend.userName}'s avatar`}
-                                className="avatar"
+                                className="avatar_friend"
                             />
                         </span>
                         <span>
@@ -110,6 +140,11 @@ const FriendList = () => {
                     </div>
                 ))}
             </div>
+
+            {/* Conditionally render Chatting component */}
+            {selectedFriend && currentUser && (
+                <Chatting currentUser={currentUser} friend={selectedFriend} />
+            )}
         </div>
     );
 };

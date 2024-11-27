@@ -1,28 +1,40 @@
 import mongoose from "mongoose";
 
-const chatMessageSchema = new mongoose.Schema({
-    recipient: {
-        type: String,
-        required: true
-    },
+const messageSchema = new mongoose.Schema({
     sender: {
         type: String,
-        required: true
+        required: true,
     },
-    message: {
+    content: {
         type: String,
-        required: true
+        required: true,
     },
     timestamp: {
         type: Date,
-        required: true
+        default: Date.now,
     },
-    status: {
-        type: String,
-        required: true
-    }
+    isRead: {
+        type: Boolean,
+        default: false,
+    },
 });
 
-const ChatMessage = mongoose.model('ChatMessage', chatMessageSchema);
+const chatSchema = new mongoose.Schema({
+    users: {
+        type: [String],
+        validate: [array => array.length === 2, "Chat must include exactly 2 users."],
+        required: true,
+    },
+    messages: {
+        type: [messageSchema],
+        default: [],
+    },
+    createdAt: {
+        type: Date,
+        default: Date.now,
+    },
+});
 
-export default ChatMessage;
+const Chat = mongoose.model("Chat", chatSchema);
+
+export default Chat;
