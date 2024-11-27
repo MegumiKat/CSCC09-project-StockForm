@@ -48,7 +48,7 @@ export function Login({ setIsAuthenticated }) {
         try {
             const response = await axios.post(`${API_BASE_URL}/auth/signin`, { email, password }, { withCredentials: true });
             if (response.status === 200) {
-                connectSocket(socketURL); // socket connection
+                // connectSocket(socketURL); // socket connection
                 // socket connection
                 // connectSocket(socketURL);
 
@@ -56,7 +56,7 @@ export function Login({ setIsAuthenticated }) {
                 setIsAuthenticated(true);
             }
         } catch (error) {
-            const message = error.response?.data || "用户名或者密码错误"; // Use the server response or default message
+            const message = error.response?.data || "username or password uncorrected";
             setErrorMessage(message);
             console.error("Sign-in failed:", error);
         } finally {
