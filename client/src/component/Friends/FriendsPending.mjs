@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useContext } from 'react';
 import axios from 'axios';
 import { SocketContext } from '../../contexts/SocketContext.mjs';
+import {getSocket} from "../socket.mjs";
 import './FriendsPending.css';
 
 const FriendsPending = () => {
     const [pendingRequests, setPendingRequests] = useState([]);
     const [error, setError] = useState('');
-    const socket = useContext(SocketContext);
+    const socket = getSocket();
 
     useEffect(() => {
         fetchPendingRequests();

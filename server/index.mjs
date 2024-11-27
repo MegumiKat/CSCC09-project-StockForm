@@ -978,6 +978,10 @@ app.post('/api/friends/request', isAuthenticated, async (req, res) => {
             });
             await targetPending.save();
         }
+        io.to(toUserName).emit('friendRequestReceived', {
+            from: fromUserName,
+            fromUserName: fromUserName
+        });
     }catch(err){
         console.error("Error sending friend requests", err);
         return res.status(500).json({error: "Internal Server error"});
