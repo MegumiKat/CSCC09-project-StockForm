@@ -38,13 +38,13 @@ const GridForNewsCards = ({ items }) => {
     };
 
     useEffect(() => {
-        layout();
+        layout(); // 每次中心索引更新后重新布局
     }, [currentIndex]);
 
     useEffect(() => {
         const interval = setInterval(() => {
             goToNext();
-        }, 3000);
+        }, 3000); 
         return () => clearInterval(interval);
     }, []);
 
@@ -55,7 +55,7 @@ const GridForNewsCards = ({ items }) => {
                     <div
                         key={index}
                         className="carousel-item"
-                        onClick={() => setCurrentIndex(index)}
+                        onClick={() => setCurrentIndex(index)} // 点击切换到该项
                     >
                         <NewsCard news={item} />
                     </div>
