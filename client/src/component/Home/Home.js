@@ -3,6 +3,8 @@ import axios from 'axios';
 import GridForCards from "./GridForCards";
 import GridForNewsCards from './GridForNewsCards';
 import './Home.css';
+import Typography from "@mui/material/Typography";
+import Divider from "@mui/material/Divider";
 
 function Home() {
     const [stocks, setStocks] = useState([]);
@@ -40,9 +42,16 @@ function Home() {
         <div className="home">
             <h2 className="title">Latest Market News</h2>
             <GridForNewsCards items={news}/>
-            <h2 className="title">Home Page</h2>
+            <Divider sx={{my: 3, '&::before, &::after': {borderTopStyle: 'dashed'}}}>
+                <Typography
+                    variant="overline"
+                    sx={{color: 'text.secondary', fontWeight: 'fontWeightMedium'}}
+                >
+                    -----------------------------------------------------------------------------------------------------
+                </Typography>
+            </Divider>
+            <h2 className="title">Stock List Chart</h2>
             <GridForCards items={stocks}/>
-
         </div>
     );
 }

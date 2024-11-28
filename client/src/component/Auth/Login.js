@@ -77,9 +77,9 @@ export function Login({ setIsAuthenticated }) {
                 className="login-textfield"
             />
 
-            <Link to={"/ResetPassword"} variant="body2" color="inherit" className="login-forgot-password">
-                Forgot password?
-            </Link>
+            {/*<Link to={"/ResetPassword"} variant="body2" color="inherit" className="login-forgot-password">*/}
+            {/*    Forgot password?*/}
+            {/*</Link>*/}
 
             <TextField
                 fullWidth
@@ -133,6 +133,21 @@ export function Login({ setIsAuthenticated }) {
             </Box>
 
             {renderForm}
+
+            <Divider sx={{my: 3, '&::before, &::after': {borderTopStyle: 'dashed'}}}>
+                <Typography
+                    variant="overline"
+                    sx={{color: 'text.secondary', fontWeight: 'fontWeightMedium'}}
+                >
+                    OR
+                </Typography>
+            </Divider>
+
+            <Box className="login-social-icons">
+                <IconButton color="inherit">
+                    <Iconify icon="logos:google-icon"/>
+                </IconButton>
+            </Box>
 
 
         </div>
