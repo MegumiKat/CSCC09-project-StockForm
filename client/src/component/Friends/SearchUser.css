@@ -1,0 +1,112 @@
+
+.search-user-container {
+    max-width: 600px; 
+    margin: 40px auto; 
+    padding: 20px;
+    background-color: #ffffff; 
+    border: 1px solid #ddd; 
+    border-radius: 8px; 
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); 
+}
+
+.search-user-container h2 {
+    text-align: center; 
+    margin-bottom: 20px; 
+    color: #333; 
+}
+
+.search-form {
+    display: flex; 
+    gap: 10px; 
+    margin-bottom: 20px; 
+}
+
+.search-form input {
+    flex: 1;
+    padding: 10px 15px; 
+    font-size: 16px;
+    border: 1px solid #ccc; 
+    border-radius: 4px; 
+    transition: border-color 0.3s ease; 
+}
+
+.search-form input:focus {
+    border-color: #007bff; 
+    outline: none; 
+    box-shadow: 0 0 5px rgba(0, 123, 255, 0.5); 
+}
+
+.search-form button {
+    padding: 10px 20px; 
+    font-size: 16px;
+    background-color: #007bff; 
+    color: white; 
+    border: none; 
+    border-radius: 4px; 
+    cursor: pointer; 
+    transition: background-color 0.3s ease; 
+}
+
+.search-form button:hover {
+    background-color: #0056b3; 
+}
+
+.search-form button:disabled {
+    background-color: #6c757d; 
+    cursor: not-allowed; 
+}
+
+.error-message {
+    color: red; 
+    text-align: center; 
+    margin-bottom: 20px; 
+    font-weight: bold; 
+}
+
+.search-result {
+    padding: 15px; 
+    background-color: #f9f9f9; 
+    border: 1px solid #ddd; 
+    border-radius: 6px; 
+    margin-bottom: 10px; 
+    transition: background-color 0.3s ease; 
+}
+
+.search-result:hover {
+    background-color: #f1f1f1; 
+}
+
+.search-result p {
+    margin: 5px 0; 
+    color: #333; 
+}
+
+.search-result button {
+    padding: 8px 16px; 
+    font-size: 14px;
+    background-color: #28a745; 
+    color: white; 
+    border: none; 
+    border-radius: 4px; 
+    cursor: pointer; 
+    transition: background-color 0.3s ease; 
+}
+
+.search-result button:hover {
+    background-color: #218838; 
+}
+
+.search-result button:disabled {
+    background-color: #6c757d; 
+    cursor: not-allowed; 
+}
+
+.status-message {
+    color: green; 
+    text-align: center; 
+    margin-top: 10px; 
+    font-weight: bold; 
+}
+
+
+

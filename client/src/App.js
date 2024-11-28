@@ -11,6 +11,7 @@ import CompanyPurchase from './component/Company/CompanyPurchase.mjs';
 import FriendsPending from './component/Friends/FriendsPending.mjs';
 import FavouriteHome from './component/Favourites/FavouritesHome.mjs';
 import Ranking from './component/Ranking/Ranking.mjs';
+import SearchUser from './component/Friends/SearchUser.mjs';
 import { connectSocket } from './component/socket.mjs';
 import { SocketProvider } from './component/SocketContext.mjs';
 import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
@@ -44,6 +45,7 @@ function App() {
                                 <Route path="/favourites" element={<FavouriteHome />} />
                                 <Route path="/account/*" element={<Account />} />
                                 <Route path="/pending" element={<FriendsPending />} />
+                                <Route path="/searching" element={<SearchUser />} />
                                 <Route path="/ranking" element={<Ranking />} />
                                 <Route path="/singleStock/:stockCode" element={<SingleStock />} />
                                 <Route path="/news/:symbol" element={<CompanyNews />} />

@@ -125,7 +125,7 @@ const existingPending = await UserFriendsPending.findOne({
     'pendingRequests.from': 'delun.sun@mail.utoronto.ca',
     'pendingRequests.status': 'pending'
 });
-
+/*
 if (!existingPending){
     const newPending = new UserFriendsPending({
         user: 'delun.alan.sun@gmail.com',
@@ -136,6 +136,7 @@ if (!existingPending){
     });
     await newPending.save();
 }
+*/
 app.use(sessionMiddleware);
 
 app.use(`/oauth`, oauth);
@@ -1176,6 +1177,31 @@ app.post('/api/friends/remove', isAuthenticated, async (req, res) => {
     }
 });
 
+// Search Users Endpoint
+app.get('/api/users/search', isAuthenticated, async (req, res) => {
+    const { query } = req.query;
+    console.log(query);
+    if (!query) {
+        return res.status(400).json({ error: 'Query parameter is required.' });
+    }
+
+    try {
+        // Search by username or email (case-insensitive)
+        const regex = new RegExp(query, 'i');
+        const users = await UserModel.find({
+            $or: [
+                { userName: { $regex: regex } },
+                { email: { $regex: regex } }
+            ],
+            userName: { $ne: req.session.username } // Exclude self
+        }).select('userName email');
+
+        res.status(200).json({ users });
+    } catch (err) {
+        console.error('Error searching users:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
 
 // GET /api/ranking
 app.get('/api/ranking', isAuthenticated, async (req, res) => {

@@ -9,6 +9,7 @@ const FriendsPending = () => {
     const [pendingRequests, setPendingRequests] = useState([]);
     const [error, setError] = useState('');
     const socket = useSocket();
+    console.log(socket);
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     useEffect(() => {
@@ -16,7 +17,8 @@ const FriendsPending = () => {
 
         // Listen for new friend requests
         socket.on('friendRequestReceived', (data) => {
-            setPendingRequests(prev => [...prev, { from: data.from, userName: data.fromUserName, status: 'pending' }]);
+            fetchPendingRequests();
+            //setPendingRequests(prev => [...prev, { from: data.from, userName: data.fromUserName, status: 'pending' }]);
         });
 
         // Listen for friend request acceptance
