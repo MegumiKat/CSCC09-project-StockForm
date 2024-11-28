@@ -32,7 +32,7 @@ export function Login({ setIsAuthenticated }) {
 
     const handleSignIn = useCallback(async () => {
         setLoading(true);
-        setErrorMessage("");
+        setErrorMessage(""); // Clear previous errors
 
         if (!email) {
             setErrorMessage("Email is required");
@@ -45,11 +45,10 @@ export function Login({ setIsAuthenticated }) {
             return;
         }
 
-
-
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/signin`, {email, password}, { withCredentials: true });
+            const response = await axios.post(`${API_BASE_URL}/auth/signin`, { email, password }, { withCredentials: true });
             if (response.status === 200) {
+                // connectSocket(socketURL); // socket connection
                 // socket connection
                 // connectSocket(socketURL);
 
@@ -57,7 +56,8 @@ export function Login({ setIsAuthenticated }) {
                 setIsAuthenticated(true);
             }
         } catch (error) {
-            setErrorMessage(error.response?.data?.message || "Sign-in failed. Please try again.");
+            const message = error.response?.data || "username or password uncorrected";
+            setErrorMessage(message);
             console.error("Sign-in failed:", error);
         } finally {
             setLoading(false);
@@ -72,19 +72,14 @@ export function Login({ setIsAuthenticated }) {
                 label="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                error={!!errorMessage && errorMessage.toLowerCase().includes("email")}
-                helperText={errorMessage.toLowerCase().includes("email") ? errorMessage : ""}
-                slotProps={{
-                    inputLabel: {
-                        shrink: true
-                    }
-                }}
+                error={!!errorMessage}
+                helperText={errorMessage} // Display error message for email field
                 className="login-textfield"
             />
 
-            <Link to={"/ResetPassword"} variant="body2" color="inherit" className="login-forgot-password">
-                Forgot password?
-            </Link>
+            {/*<Link to={"/ResetPassword"} variant="body2" color="inherit" className="login-forgot-password">*/}
+            {/*    Forgot password?*/}
+            {/*</Link>*/}
 
             <TextField
                 fullWidth
@@ -93,23 +88,20 @@ export function Login({ setIsAuthenticated }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? "text" : "password"}
-                error={!!errorMessage && errorMessage.toLowerCase().includes("password")}
-                helperText={errorMessage.toLowerCase().includes("password") ? errorMessage : ""} 
-                slotProps={{
-                    inputLabel: {shrink: true},
-                    input: {
-                        endAdornment: (
-                            <InputAdornment position="end">
-                                <IconButton
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    edge="end"
-                                    className="login-icon-button"
-                                >
-                                    <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"}/>
-                                </IconButton>
-                            </InputAdornment>
-                        )
-                    }
+                error={!!errorMessage}
+                helperText={errorMessage} // Display error message for password field
+                InputProps={{
+                    endAdornment: (
+                        <InputAdornment position="end">
+                            <IconButton
+                                onClick={() => setShowPassword(!showPassword)}
+                                edge="end"
+                                className="login-icon-button"
+                            >
+                                <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"} />
+                            </IconButton>
+                        </InputAdornment>
+                    ),
                 }}
             />
 
@@ -150,6 +142,14 @@ export function Login({ setIsAuthenticated }) {
                     OR
                 </Typography>
             </Divider>
+
+            <Box className="login-social-icons">
+                <IconButton color="inherit">
+                    <Iconify icon="logos:google-icon"/>
+                </IconButton>
+            </Box>
+
+
         </div>
     );
 }

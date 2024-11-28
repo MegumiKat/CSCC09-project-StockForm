@@ -17,6 +17,7 @@ import finnhub from 'finnhub';
 import yahooFinance from 'yahoo-finance2';
 
 
+
 import UserModel from "./Model/User.mjs";
 import VerificationModel from "./Model/Verification.mjs";
 import Stock from './Model/Stock.mjs';
@@ -296,14 +297,13 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
         // Use await with findOne and remove the callback
         const user = await UserModel.findOne({email: email});
         if (!user) {
-            res.status(400).send("Email not registered");
+            res.status(400).send("Incorrect password or email");
             return;
         }
 
-        // Use await with bcrypt's compare to handle it asynchronously
         const isMatch = await compare(password, user.password);
         if (!isMatch) {
-            res.status(400).send("Incorrect password");
+            res.status(400).send("Incorrect password or email");
             return;
         }
 
@@ -797,62 +797,49 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
 });
 
 
-app.post('/api/UserInfo/update', isAuthenticated, async (req, res) => {
+app.patch('/api/UserInfo', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
-        const {userName} = req.body;
+        const { userName, avatarUrl } = req.body;
 
-        if (!userName || userName.trim() === "") {
-            return res.status(400).json({error: 'Username cannot be empty.'});
+
+        if (!userName && !avatarUrl) {
+            return res.status(400).json({ error: 'provide some email' });
+        }
+
+        const updateData = {};
+
+        if (userName) {
+            if (userName.trim() === "") {
+                return res.status(400).json({ error: 'Username cannot be empty.' });
+            }
+            updateData.userName = userName.trim();
+        }
+
+        if (avatarUrl) {
+            if (!/^https?:\/\/.+/.test(avatarUrl)) {
+                return res.status(400).json({ error: 'Invalid avatar URL.' });
+            }
+            updateData.avatar = avatarUrl;
         }
 
         const updatedUser = await UserModel.findOneAndUpdate(
-            {email: username},
-            {userName: userName.trim()},
-            {new: true}
+            { email: username },
+            updateData,
+            { new: true }
         );
 
         if (!updatedUser) {
-            return res.status(404).json({error: 'User not found.'});
+            return res.status(404).json({ error: 'User not found.' });
         }
 
         res.status(200).json({
-            message: 'Username updated successfully.',
+            message: 'User information updated successfully.',
             data: updatedUser,
         });
     } catch (error) {
-        console.error('Error updating username:', error);
-        res.status(500).json({error: 'Internal server error.'});
-    }
-});
-
-app.post('/api/UserInfo/avatar', isAuthenticated, async (req, res) => {
-    try {
-        const {avatarUrl} = req.body;
-
-        if (!avatarUrl || !/^https?:\/\/.+/.test(avatarUrl)) {
-            return res.status(400).json({error: 'Invalid URL.'});
-        }
-
-        const username = req.session.username;
-
-        const updatedUser = await UserModel.findOneAndUpdate(
-            {email: username},
-            {avatar: avatarUrl},
-            {new: true}
-        );
-
-        if (!updatedUser) {
-            return res.status(404).json({error: 'User not found.'});
-        }
-
-        res.status(200).json({
-            message: 'Avatar URL updated successfully.',
-            data: updatedUser,
-        });
-    } catch (error) {
-        console.error('Error updating avatar URL:', error);
-        res.status(500).json({error: 'Internal server error.'});
+        console.error('Error updating user information:', error);
+        res.status(500).json({ error: 'Internal server error.' });
     }
 });
 
