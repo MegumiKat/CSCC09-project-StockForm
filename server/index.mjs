@@ -732,10 +732,10 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
             period1 = oneWeekAgo.toISOString();
             interval = '90m'; // Half-day data points
         } else if (time === 'day') {
-            const twoHoursAgo = new Date();
-            twoHoursAgo.setHours(now.getHours() - 3); // Two hours before now
-            period1 = twoHoursAgo.toISOString();
-            interval = '5m'; // Per-minute data points
+            const oneDayAgo = new Date();
+            oneDayAgo.setDate(now.getDate() - 1); // One day before today
+            period1 = oneDayAgo.toISOString();
+            interval = '30m'; // Half-hour data points
         } else {
             return res.status(400).json({error: 'Invalid time parameter'});
         }
