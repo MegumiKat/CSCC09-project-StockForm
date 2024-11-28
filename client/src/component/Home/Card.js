@@ -16,7 +16,7 @@ function Card({stock, showCancelButton, onCancel}) {
                             <button
                                 className="cancel-icon"
                                 onClick={(e) => {
-                                    e.preventDefault(); // Prevent link navigation
+                                    e.preventDefault();
                                     onCancel && onCancel(stockCode);
                                 }}
                             >x</button>

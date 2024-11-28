@@ -9,7 +9,7 @@ const UserProfile = () => {
     const [editing, setEditing] = useState(false);
     const [formData, setFormData] = useState({ userName: '', email: '' });
     const [avatarUrl, setAvatarUrl] = useState('');
-
+    const [avatarPreview, setAvatarPreview] = useState('');
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
     useEffect(() => {
@@ -23,6 +23,7 @@ const UserProfile = () => {
             setUser(userData);
             setFormData({ userName: userData.userName, email: userData.email });
             setAvatarUrl(userData.avatar || '');
+            setAvatarPreview(userData.avatar || '');
             setLoading(false);
         } catch (err) {
             console.error('Error fetching user profile:', err);
@@ -37,16 +38,20 @@ const UserProfile = () => {
     };
 
     const handleAvatarUrlChange = (e) => {
-        setAvatarUrl(e.target.value);
+        const url = e.target.value;
+        setAvatarUrl(url);
+        setAvatarPreview(url);
     };
 
-    const validateImageUrl = (url) => {
-        return new Promise((resolve, reject) => {
+    const validateImageUrl = async (url) => {
+        try {
             const img = new Image();
-            img.onload = () => resolve(true);
-            img.onerror = () => reject(false);
             img.src = url;
-        });
+            await img.decode();
+            return true;
+        } catch {
+            return false;
+        }
     };
 
     const handleSave = async () => {
@@ -55,29 +60,29 @@ const UserProfile = () => {
             return;
         }
 
-        try {
-            if (avatarUrl.trim()) {
-                // Validate avatar URL before saving
-                await validateImageUrl(avatarUrl);
+        if (avatarUrl.trim()) {
+            const isValidImage = await validateImageUrl(avatarUrl);
+            if (!isValidImage) {
+                notifyError('The provided URL is not a valid image.');
+                return;
             }
+        }
 
-            // Send the update request to the server
-            const response = await axios.post(
-                `${API_BASE_URL}/UserInfo/update`,
+        try {
+            const response = await axios.patch(
+                `${API_BASE_URL}/UserInfo`,
                 { userName: formData.userName, avatarUrl },
                 { withCredentials: true }
             );
+            console.log("1");
 
-            setUser(response.data.data); // Update user data
+            setUser(response.data.data);
             setEditing(false);
             notifySuccess('Profile updated successfully.');
         } catch (err) {
-            if (err.response?.status === 400 && err.response?.data?.error === 'URL is not pointing to a valid image.') {
-                notifyError('The provided URL is not a valid image.');
-            } else {
-                console.error('Error updating profile:', err);
-                notifyError('Failed to update profile.');
-            }
+            console.log("error goes here");
+            console.error('Error updating profile:', err);
+            notifyError('Failed to update profile.');
         }
     };
 
@@ -101,11 +106,11 @@ const UserProfile = () => {
 
     return (
         <div className="user-profile">
-            {user.avatar && (
+            {avatarPreview && (
                 <div className="avatar-container">
                     <img
-                        src={user.avatar}
-                        alt="User Avatar"
+                        src={avatarPreview}
+                        alt="User Avatar Preview"
                         className="avatar"
                     />
                 </div>
@@ -136,7 +141,7 @@ const UserProfile = () => {
                             type="url"
                             value={avatarUrl}
                             onChange={handleAvatarUrlChange}
-                            placeholder="Enter a URL for your avatar"
+                            placeholder="https://....."
                         />
                     </div>
                     <button className="profile-button" onClick={handleSave}>Save</button>
