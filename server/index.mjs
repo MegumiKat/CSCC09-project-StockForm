@@ -16,6 +16,9 @@ import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
 import yahooFinance from 'yahoo-finance2';
 import axios from 'axios';
+import fs from 'fs';
+import passport from 'passport';
+import oauthRoutes from './routes/oauth.mjs';
 
 
 
@@ -27,6 +30,7 @@ import FavouriteStock from './Model/FavouriteStock.mjs';
 import Chat from './Model/ChatMessage.mjs';
 import UserFriends from './Model/UserFriends.mjs';
 import UserFriendsPending from './Model/UserFriendsPending.mjs'
+import * as https from "node:https";
 
 dotenv.config();
 
@@ -39,15 +43,24 @@ finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
 app.use(express.json());
 
-const privateKey = readFileSync('server.key');
-const certificate = readFileSync('server.crt');
+const privateKey = fs.readFileSync('./localhost+2-key.pem', 'utf8');
+const certificate = fs.readFileSync('./localhost+2.pem', 'utf8');
+
+// const privateKey = readFileSync('server.key');
+// const certificate = readFileSync('server.crt');
 const config = {
     key: privateKey,
     cert: certificate
 };
 
 
-const server = createServer(config, app);
+// const server = createServer(config, app);
+
+const server = https.createServer({ key: privateKey, cert: certificate }, app);
+// const server = app.listen(PORT, () => {
+//     console.log(`HTTP server running at http://localhost:${PORT}`);
+// });
+
 const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET,
     resave: false,
@@ -105,8 +118,10 @@ const transporter = nodemailer.createTransport({
     }
 });
 
+
+
 app.use(cors({
-    origin: process.env.FRONTEND_URL,
+    origin: [process.env.FRONTEND_URL, 'https://github.com'],
     optionsSuccessStatus: 200,
     credentials: true,
     // methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -140,8 +155,11 @@ if (!existingPending){
 */
 app.use(sessionMiddleware);
 
-app.use(`/oauth`, oauth);
+// app.use(`/oauth`, oauth);
 app.use(`/request`, request);
+app.use(passport.initialize());
+app.use(passport.session());
+app.use('/oauth', oauthRoutes);
 
 app.use(function (req, res, next) {
     req.username = req.session.username ? req.session.username : null;
@@ -1288,7 +1306,9 @@ app.get('/api/stock/ownership', isAuthenticated, async (req, res) => {
     }
 });
 
-server.listen(PORT, function (err) {
-    if (err) console.log(err);
-    else console.log("HTTPS server on https://localhost:%s", PORT);
+
+
+server.listen(PORT, () => {
+    console.log(`HTTPS server running at https://localhost:${PORT}`);
 });
+

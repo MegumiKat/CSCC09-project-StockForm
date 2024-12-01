@@ -15,7 +15,7 @@ import axios from "axios";
 
 import {Link} from "react-router-dom";
 
-export function Login({ setIsAuthenticated }) {
+export function Login({setIsAuthenticated}) {
     const router = useRouter();
 
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -29,6 +29,10 @@ export function Login({ setIsAuthenticated }) {
     const [loading, setLoading] = useState(false);
 
     const [errorMessage, setErrorMessage] = useState("");
+
+    const handleLogin = () => {
+        window.location.href = 'http://localhost:5001/oauth/github/callback';
+    };
 
     const handleSignIn = useCallback(async () => {
         setLoading(true);
@@ -46,7 +50,10 @@ export function Login({ setIsAuthenticated }) {
         }
 
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/signin`, { email, password }, { withCredentials: true });
+            const response = await axios.post(`${API_BASE_URL}/auth/signin`, {
+                email,
+                password
+            }, {withCredentials: true});
             if (response.status === 200) {
                 // connectSocket(socketURL); // socket connection
                 // socket connection
@@ -98,7 +105,7 @@ export function Login({ setIsAuthenticated }) {
                                 edge="end"
                                 className="login-icon-button"
                             >
-                                <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"} />
+                                <Iconify icon={showPassword ? "solar:eye-bold" : "solar:eye-closed-bold"}/>
                             </IconButton>
                         </InputAdornment>
                     ),
@@ -144,8 +151,8 @@ export function Login({ setIsAuthenticated }) {
             </Divider>
 
             <Box className="login-social-icons">
-                <IconButton color="inherit">
-                    <Iconify icon="logos:google-icon"/>
+                <IconButton color="inherit" onClick={handleLogin}>
+                    <Iconify icon="eva:github-fill"/>
                 </IconButton>
             </Box>
 

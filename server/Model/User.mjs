@@ -12,10 +12,18 @@ const UserSchema = new mongoose.Schema({
         required: true,
         trim: true
     },
+    githubId: {
+        type: String,
+        unique: true,
+        sparse: true,
+    },
+
     password: {
         type: String,
-        required: true
+        required: function () {return !this.githubId;},
     },
+
+
     userName: {
         type: String,
         default: ""
