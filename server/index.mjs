@@ -1053,7 +1053,18 @@ app.get('/api/users/search', isAuthenticated, async (req, res) => {
             userName: { $ne: req.session.username } // Exclude self
         }).select('userName email');
 
-        res.status(200).json({ users });
+        const loggedInUserPending = await UserFriendsPending.findOne({ user: req.session.username });
+
+        const usersWithRequestStatus = users.map(user => {
+            const alreadyRequested = loggedInUserPending?.pendingRequests.some(request => request.from === user.userName) || false;
+            return {
+                userName: user.userName,
+                email: user.email,
+                alreadyRequested
+            };
+        });
+
+        res.status(200).json({ users: usersWithRequestStatus });
     } catch (err) {
         console.error('Error searching users:', err);
         res.status(500).json({ error: 'Internal server error.' });
