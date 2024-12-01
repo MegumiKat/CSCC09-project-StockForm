@@ -1,9 +1,8 @@
-// src/components/SearchUser/SearchUser.js
-
 import React, { useState } from 'react';
 import axios from 'axios';
 import './SearchUser.css';
-
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 const SearchUser = () => {
     const [email, setEmail] = useState('');
     const [searchResult, setSearchResult] = useState(null);
@@ -25,8 +24,10 @@ const SearchUser = () => {
             });            
             console.log(response.data.users[0]);
             setSearchResult(response.data.users[0]);
+            window.alert('People found!');
         } catch (err) {
             console.log(err);
+            window.alert('You cannnot add yourself or the user does not exist!');
             if (err.response) {
                 if (err.response.status === 404) {
                     setError('User not found.');
@@ -48,7 +49,10 @@ const SearchUser = () => {
                 { toUserName: searchResult.email }, 
                 { withCredentials: true }
             );        
+            console.log(response);
+            window.alert('Request send!');
             setRequestStatus('Friend request sent successfully.');
+            toast.success('Friend request sent successfully.');
         } catch (err) {
             console.log(err);
             if (err.response) {
@@ -78,14 +82,21 @@ const SearchUser = () => {
                 <div className="search-result">
                     <p><strong>Email:</strong> {searchResult.email}</p>
                     <p><strong>Username:</strong> {searchResult.userName}</p>
-                    {!searchResult.alreadyRequested ? (
-                        <button onClick={handleAddFriend}>Add Friend</button>
-                    ) : (
-                        <button disabled>Request Sent</button>
-                    )}
+                    <button onClick={handleAddFriend}>Add Friend</button>
                     {requestStatus && <p className="status-message">{requestStatus}</p>}
                 </div>
             )}
+            <ToastContainer 
+                position="top-right"
+                autoClose={5000}
+                hideProgressBar={false}
+                newestOnTop={false}
+                closeOnClick
+                rtl={false}
+                pauseOnFocusLoss
+                draggable
+                pauseOnHover
+            />
         </div>
     );
 };
