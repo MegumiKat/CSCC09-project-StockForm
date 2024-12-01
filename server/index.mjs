@@ -15,6 +15,7 @@ import {genSalt, hash, compare} from "bcrypt";
 import {parse, serialize} from "cookie";
 import finnhub from 'finnhub';
 import yahooFinance from 'yahoo-finance2';
+import axios from 'axios';
 
 
 
@@ -25,6 +26,7 @@ import StockForUsers from './Model/StockForUsers.mjs';
 import FavouriteStock from './Model/FavouriteStock.mjs';
 import Chat from './Model/ChatMessage.mjs';
 import UserFriends from './Model/UserFriends.mjs';
+import UserFriendsPending from './Model/UserFriendsPending.mjs'
 
 dotenv.config();
 
@@ -119,8 +121,23 @@ mongoose.connect(process.env.MONGODB_URL)
     .catch(() => {
         console.log("Failed connection")
     });
-
-
+const existingPending = await UserFriendsPending.findOne({
+    user: 'delun.alan.sun@gmail.com',
+    'pendingRequests.from': 'delun.sun@mail.utoronto.ca',
+    'pendingRequests.status': 'pending'
+});
+/*
+if (!existingPending){
+    const newPending = new UserFriendsPending({
+        user: 'delun.alan.sun@gmail.com',
+        pendingRequests: [{
+            from: 'delun.sun@mail.utoronto.ca',
+            status: 'pending'
+        }]
+    });
+    await newPending.save();
+}
+*/
 app.use(sessionMiddleware);
 
 app.use(`/oauth`, oauth);
@@ -242,6 +259,7 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
         await UserModel.create({email: email, password: hashedPassword});
         req.session.username = email;
         const userFriendInitialize = await UserFriends.create({user: email, friends: []});
+        io.emit('rankingUpdated');
         res.status(200).send("User created");
     } catch (error) {
         console.log("Internal error:", error);
@@ -389,7 +407,7 @@ app.post('/api/stock/purchase', isAuthenticated, async (req, res) => {
         } else {
             await StockForUsers.create({user: user, stockCode: symbol, totalCost, volume});
         }
-
+        io.emit('rankingUpdated');
         res.status(200).json({message: 'Stock purchased successfully'});
 
     } catch (error) {
@@ -448,7 +466,7 @@ app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
             userStock.totalCost -= totalSale;
             await userStock.save();
         }
-
+        io.emit('rankingUpdated');
         res.status(200).json({message: 'Stock sold successfully'});
 
     } catch (error) {
@@ -576,6 +594,21 @@ app.get('/api/stock/quote', isAuthenticated, (req, res) => {
     });
 });
 
+const fetchStockPrice = async (symbol) => {
+    return new Promise((resolve, reject) => {
+        finnHubClient.quote(symbol, (error, data, response) => {
+            if (error) {
+                console.error(`FinnHub API error for ${symbol}:`, error.message);
+                return reject(new Error(`Failed to retrieve data for symbol: ${symbol}`));
+            }
+            if (!data || typeof data.c !== 'number') {
+                console.error(`Invalid data received for ${symbol}:`, data);
+                return reject(new Error(`Invalid data for symbol: ${symbol}`));
+            }
+            resolve(data.c); // 'c' represents the current price
+        });
+    });
+};
 // GET /api/stock/companyProfile2?symbol=XXX
 app.get('/api/stock/companyProfile2', isAuthenticated, (req, res) => {
     const {symbol} = req.query;
@@ -795,7 +828,296 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
         res.status(500).json({error: 'Internal server error'});
     }
 });
+// index.mjs (continued)
 
+// Get Pending Friend Requests
+app.get('/api/friends/pending', isAuthenticated, async (req, res) => {
+    const userUsername = req.session.username;
+
+    try {
+        const pending = await UserFriendsPending.findOne({ user: userUsername });
+
+        const filteredPending = pending ? pending.pendingRequests.filter(req => req.status === 'pending') : [];
+
+        res.status(200).json({ pendingRequests: filteredPending });
+    } catch (err) {
+        console.error('Error fetching pending friend requests:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+app.post('/api/friends/request', isAuthenticated, async (req, res) => {
+    const {toUserName} = req.body;
+    if (!toUserName){
+        return res.status(400).json({error: "Username is required"});
+    }
+    const fromUserName = req.session.username;
+    try{
+        const targetUser = await UserModel.findOne({ email: toUserName });
+        if (!targetUser){
+            return res.status(400).json({error: "No user"});
+        }
+        const fromUserFriends = await UserFriends.findOne({ user: fromUserName });
+        if (fromUserFriends && fromUserFriends.friends.includes(toUserName)) {
+            return res.status(400).json({ error: 'You are already friends with this user.' });
+        }
+        const targetPending = await UserFriendsPending.findOne({ user: toUserName });
+        //if (targetPending && targetPending.pendingRequests.some(req => req.from === fromUserName)) {
+            //return res.status(400).json({ error: 'Friend request already sent.' });
+        //}
+        if (!targetPending) {
+            const newPending = new UserFriendsPending({
+                user: toUserName,
+                pendingRequests: [{
+                    from: fromUserName,
+                    status: 'pending'
+                }]
+            });
+            await newPending.save();
+        } else {
+            targetPending.pendingRequests.push({
+                from: fromUserName,
+                status: 'pending'
+            });
+            await targetPending.save();
+        }
+        io.to(toUserName).emit('friendRequestReceived', {
+            from: fromUserName,
+            fromUserName: fromUserName
+        });
+    }catch(err){
+        console.error("Error sending friend requests", err);
+        return res.status(500).json({error: "Internal Server error"});
+    }
+});
+
+
+// Accept Friend Request
+app.post('/api/friends/accept', isAuthenticated, async (req, res) => {
+    const { fromUsername } = req.body;
+
+    if (!fromUsername) {
+        return res.status(400).json({ error: 'fromUsername is required.' });
+    }
+
+    const toUsername = req.session.username;
+
+    try {
+        const pending = await UserFriendsPending.findOne({ user: toUsername });
+        if (!pending) {
+            return res.status(404).json({ error: 'No pending friend requests found.' });
+        }
+
+        const requestIndex = pending.pendingRequests.findIndex(req => req.from === fromUsername && req.status === 'pending');
+
+        if (requestIndex === -1) {
+            return res.status(404).json({ error: 'No pending friend request from this user.' });
+        }
+
+        // Update the request status to 'accepted'
+        pending.pendingRequests[requestIndex].status = 'accepted';
+        await pending.save();
+
+        // Add each user to the other's friends list
+        const [fromUserFriends, toUserFriends] = await Promise.all([
+            UserFriends.findOneAndUpdate(
+                { user: fromUsername },
+                { $addToSet: { friends: toUsername } },
+                { new: true, upsert: true }
+            ),
+            UserFriends.findOneAndUpdate(
+                { user: toUsername },
+                { $addToSet: { friends: fromUsername } },
+                { new: true, upsert: true }
+            )
+        ]);
+
+        // Emit real-time notifications to both users
+        io.to(fromUsername).emit('friendRequestAccepted', {
+            user: toUsername,
+            userName: toUsername
+        });
+
+        io.to(toUsername).emit('friendRequestAccepted', {
+            user: fromUsername,
+            userName: fromUsername
+        });
+
+        res.status(200).json({ message: 'Friend request accepted.' });
+    } catch (err) {
+        console.error('Error accepting friend request:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+// Reject Friend Request
+app.post('/api/friends/reject', isAuthenticated, async (req, res) => {
+    const { fromUsername } = req.body;
+
+    if (!fromUsername) {
+        return res.status(400).json({ error: 'fromUsername is required.' });
+    }
+
+    const toUsername = req.session.username;
+
+    try {
+        // Find the pending request
+        const pending = await UserFriendsPending.findOne({ user: toUsername });
+        if (!pending) {
+            return res.status(404).json({ error: 'No pending friend requests found.' });
+        }
+
+        const requestIndex = pending.pendingRequests.findIndex(req => req.from === fromUsername && req.status === 'pending');
+
+        if (requestIndex === -1) {
+            return res.status(404).json({ error: 'No pending friend request from this user.' });
+        }
+
+        // Update the request status to 'rejected'
+        pending.pendingRequests[requestIndex].status = 'rejected';
+        await pending.save();
+
+        // Emit real-time notification to the requester
+        io.to(fromUsername).emit('friendRequestRejected', {
+            user: toUsername,
+            userName: toUsername
+        });
+
+        res.status(200).json({ message: 'Friend request rejected.' });
+    } catch (err) {
+        console.error('Error rejecting friend request:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+
+// Remove Friend
+app.post('/api/friends/remove', isAuthenticated, async (req, res) => {
+    const { friendUsername } = req.body;
+
+    if (!friendUsername) {
+        return res.status(400).json({ error: 'friendUsername is required.' });
+    }
+
+    const userUsername = req.session.username;
+
+    try {
+        // Remove the friend from the user's friends list
+        const [updatedUserFriends, updatedFriendFriends] = await Promise.all([
+            UserFriends.findOneAndUpdate(
+                { user: userUsername },
+                { $pull: { friends: friendUsername } },
+                { new: true }
+            ),
+            UserFriends.findOneAndUpdate(
+                { user: friendUsername },
+                { $pull: { friends: userUsername } },
+                { new: true }
+            )
+        ]);
+
+        // Emit real-time notifications to both users
+        io.to(userUsername).emit('friendRemoved', {
+            friendUsername,
+            message: 'You have removed a friend.'
+        });
+
+        io.to(friendUsername).emit('friendRemoved', {
+            user: userUsername,
+            message: 'A friend has removed you.'
+        });
+
+        res.status(200).json({ message: 'Friend removed successfully.' });
+    } catch (err) {
+        console.error('Error removing friend:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+// Search Users Endpoint
+app.get('/api/users/search', isAuthenticated, async (req, res) => {
+    const { query } = req.query;
+    console.log(query);
+    if (!query) {
+        return res.status(400).json({ error: 'Query parameter is required.' });
+    }
+
+    try {
+        // Search by username or email (case-insensitive)
+        const regex = new RegExp(query, 'i');
+        const users = await UserModel.find({
+            $or: [
+                { userName: { $regex: regex } },
+                { email: { $regex: regex } }
+            ],
+            userName: { $ne: req.session.username } // Exclude self
+        }).select('userName email');
+
+        res.status(200).json({ users });
+    } catch (err) {
+        console.error('Error searching users:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+// GET /api/ranking
+app.get('/api/ranking', isAuthenticated, async (req, res) => {
+    try {
+        // Fetch all users
+        const users = await UserModel.find({}, 'email userName account').lean();
+
+        // Fetch all users' stocks
+        const stocks = await StockForUsers.find({}, 'user stockCode volume').lean();
+
+        // Group stocks by user
+        const userStocksMap = {};
+        stocks.forEach(stock => {
+            const user = stock.user; // Username
+            if (!userStocksMap[user]) {
+                userStocksMap[user] = [];
+            }
+            userStocksMap[user].push(stock);
+        });
+        //console.log(userStocksMap);
+        // Collect unique stock symbols
+        const uniqueSymbols = Array.from(new Set(stocks.map(stock => stock.stockCode)));
+        // Fetch current prices for all unique symbols in parallel using fetchStockPrice
+        const pricePromises = uniqueSymbols.map(symbol => fetchStockPrice(symbol));
+        const prices = await Promise.all(pricePromises);
+        //console.log(prices);
+        const symbolPriceMap = {};
+        uniqueSymbols.forEach((symbol, index) => {
+            symbolPriceMap[symbol] = prices[index];
+        });
+        //console.log(symbolPriceMap);
+        // Calculate total assets for each user
+        const userAssets = users.map(user => {
+            const username = user.email;
+            const account = user.account;
+            const userStocks = userStocksMap[username] || [];
+            let stocksTotal = 0;
+            userStocks.forEach(stock => {
+                console.log(stock);
+                const price = symbolPriceMap[stock.stockCode] || 0;
+                stocksTotal += price * stock.volume;
+            });
+            const totalAsset = account + stocksTotal;
+            return {
+                email: user.email,
+                userName: username,
+                totalAsset: totalAsset
+            };
+        });
+
+        // Sort users by totalAsset descending
+        userAssets.sort((a, b) => b.totalAsset - a.totalAsset);
+
+        res.status(200).json({ ranking: userAssets });
+    } catch (err) {
+        console.error('Error fetching ranking:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
 
 app.patch('/api/UserInfo', isAuthenticated, async (req, res) => {
     try {
