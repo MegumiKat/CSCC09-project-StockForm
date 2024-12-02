@@ -35,8 +35,8 @@ services:
     restart: always
     # certificate information for let's encrypt
     environment:
-      - VIRTUAL_HOST=${FRONTEND_DOMAIN}
-      - LETSENCRYPT_HOST=${FRONTEND_DOMAIN}
+      - VIRTUAL_HOST=${c09stockform.ryangptweb.com}
+      - LETSENCRYPT_HOST=${c09stockform.ryangptweb.com}
 
   # react backend
   backend:
@@ -48,5 +48,5 @@ services:
       - ./db:/app/db
     # certificate information for let's encrypt
     environment:
-      - VIRTUAL_HOST=${BACKEND_DOMAIN}
-      - LETSENCRYPT_HOST=${BACKEND_DOMAIN}
+      - VIRTUAL_HOST=${api.c09stockform.ryangptweb.com}
+      - LETSENCRYPT_HOST=${api.c09stockform.ryangptweb.com}
