@@ -67,7 +67,7 @@ const sessionMiddleware = session({
     saveUninitialized: true,
     cookie: {
         httpOnly: true,
-        secure: true,
+        secure: false,
         maxAge: 3600000,
         sameSite: 'lax',
     },
