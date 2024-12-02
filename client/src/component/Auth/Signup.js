@@ -224,20 +224,7 @@ export function Signup({ setIsAuthenticated }) {
 
             {renderForm}
 
-            <Divider sx={{ my: 3, '&::before, &::after': { borderTopStyle: 'dashed' } }}>
-                <Typography
-                    variant="overline"
-                    sx={{ color: 'text.secondary', fontWeight: 'fontWeightMedium' }}
-                >
-                    OR
-                </Typography>
-            </Divider>
 
-            <Box className="login-social-icons">
-                <IconButton color="inherit" onClick={handleLogin}>
-                    <Iconify icon="eva:github-fill"/>
-                </IconButton>
-            </Box>
         </div>
     );
 }
