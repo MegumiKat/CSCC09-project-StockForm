@@ -87,7 +87,6 @@ router.get(
     }),
     (req, res) => {
         res.redirect('/');
-        console.log("111ppp");
     }
 );
 

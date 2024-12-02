@@ -29,10 +29,10 @@ export function Login({setIsAuthenticated}) {
     const [loading, setLoading] = useState(false);
 
     const [errorMessage, setErrorMessage] = useState("");
-    const git_url = process.env.GIT_URL;
+    // const git_url = process.env.GIT_URL;
 
     const handleLogin = () => {
-        window.location.href = `${git_url}`;
+        window.location.href = `https://stockformbackend.ryangptweb.com/oauth/github/callback`;
     };
 
     const handleSignIn = useCallback(async () => {
