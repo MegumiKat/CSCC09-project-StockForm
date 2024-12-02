@@ -46,5 +46,5 @@ services:
       - ./db:/app/db
     # certificate information for let's encrypt
     environment:
-      - VIRTUAL_HOST=api.c09stockform.ryangptweb.com
-      - LETSENCRYPT_HOST=api.c09stockform.ryangptweb.com
+      - VIRTUAL_HOST=c09stockformbackend.ryangptweb.com
+      - LETSENCRYPT_HOST=c09stockformbackend.ryangptweb.com
