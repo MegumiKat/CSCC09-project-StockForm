@@ -4,7 +4,7 @@ import './CompanySell.css';
 import ToastNotification, { notifySuccess, notifyError } from '../ToastNotification/ToastNotification.js';
 
 const CompanySell = ({ symbol }) => {
-    const [quantity, setQuantity] = useState(1);
+    const [sellquantity, setsellQuantity] = useState(1);
     const [loading, setLoading] = useState(false);
 
     const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -17,7 +17,7 @@ const CompanySell = ({ symbol }) => {
                 `${API_BASE_URL}/stock/sell`,
                 {
                     symbol: symbol.trim().toUpperCase(),
-                    volume: parseFloat(quantity),
+                    volume: parseFloat(sellquantity),
                 },
                 {
                     withCredentials: true,
@@ -45,11 +45,11 @@ const CompanySell = ({ symbol }) => {
                 <label htmlFor="quantity">Quantity:</label>
                 <input
                     type="number"
-                    id="quantity"
-                    name="quantity"
+                    id="sellquantity"
+                    name="sellquantity"
                     min="1"
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
+                    value={sellquantity}
+                    onChange={(e) => setsellQuantity(e.target.value)}
                 />
             </div>
             <div className="sell-buttons">
