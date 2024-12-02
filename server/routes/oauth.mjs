@@ -68,7 +68,7 @@ router.get(
             await UserModel.updateOne({email: req.user.email}, {status: "online"});
 
             // Redirect to the frontend after successful login
-            res.redirect('https://stockformfront.ryangptweb.com');
+            res.redirect('https://stockformfron.ryangptweb.com');
         } else {
             // Handle failure case
             res.redirect('/login');

@@ -12,7 +12,6 @@ services:
       - ./certs:/etc/nginx/certs
       - ./vhost:/etc/nginx/vhost.d
       - ./html:/usr/share/nginx/html
-        - ./nginx-custom.conf:/etc/nginx/conf.d/custom.conf:ro
 
   # reverse proxy let's encrypt companion
   nginx-proxy-acme:
@@ -33,9 +32,11 @@ services:
     container_name: frontend
     restart: always
     # certificate information for let's encrypt
+    volumes:
+      - ./nginx-custom.conf:/etc/nginx/conf.d/custom.conf:ro
     environment:
-      - VIRTUAL_HOST=stockformfront.ryangptweb.com
-      - LETSENCRYPT_HOST=stockformfront.ryangptweb.com
+      - VIRTUAL_HOST=stockformfron.ryangptweb.com
+      - LETSENCRYPT_HOST=stockformfron.ryangptweb.com
 
   # react backend
   backend:
@@ -47,5 +48,5 @@ services:
       - ./db:/app/db
     # certificate information for let's encrypt
     environment:
-      - VIRTUAL_HOST=stockformback.ryangptweb.com
-      - LETSENCRYPT_HOST=stockformback.ryangptweb.com
+      - VIRTUAL_HOST=stockformbac.ryangptweb.com
+      - LETSENCRYPT_HOST=stockformbac.ryangptweb.com
