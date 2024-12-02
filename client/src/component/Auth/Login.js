@@ -83,7 +83,7 @@ export function Login({setIsAuthenticated}) {
     useEffect(() => {
         const checkAuthentication = async () => {
             try {
-                const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/auth/status`, {
+                const response = await fetch(`${process.env.REACT_APP_SOCKET_URL}/oauth/auth/status`, {
                     credentials: 'include',
                 });
 
