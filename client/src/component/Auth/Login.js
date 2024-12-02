@@ -29,9 +29,10 @@ export function Login({setIsAuthenticated}) {
     const [loading, setLoading] = useState(false);
 
     const [errorMessage, setErrorMessage] = useState("");
+    const git_url = process.env.GIT_URL;
 
     const handleLogin = () => {
-        window.location.href = 'http://localhost:5001/oauth/github/callback';
+        window.location.href = `${git_url}`;
     };
 
     const handleSignIn = useCallback(async () => {
