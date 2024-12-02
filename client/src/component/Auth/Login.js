@@ -94,8 +94,6 @@ export function Login({setIsAuthenticated}) {
                     if (data.isAuthenticated) {
                         router.push('/');
                     }
-                } else {
-                    console.error('Not authenticated');
                 }
             } catch (error) {
                 console.error('Error checking authentication status:', error);

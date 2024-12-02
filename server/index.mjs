@@ -43,23 +43,9 @@ finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
 app.use(express.json());
 
-// const privateKey = fs.readFileSync('./localhost+2-key.pem', 'utf8');
-// const certificate = fs.readFileSync('./localhost+2.pem', 'utf8');
-
-// const privateKey = readFileSync('server.key');
-// const certificate = readFileSync('server.crt');
-// const config = {
-//     key: privateKey,
-//     cert: certificate
-// };
-
 
 const server = createServer(app);
 
-// const server = https.createServer(app);
-// const server = app.listen(PORT, () => {
-//     console.log(`HTTP server running at http://localhost:${PORT}`);
-// });
 
 const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET,
@@ -84,7 +70,6 @@ const io = new Server(server, {
 io.use((socket, next) => {
     const req = socket.request;
 
-    // Attempt to retrieve session ID from client
     const sessionId = socket.handshake.auth.sessionId;
     if (sessionId) {
         req.sessionID = sessionId;
@@ -101,7 +86,6 @@ io.use((socket, next) => {
             return next(new Error("User not authenticated"));
         }
 
-        // Attach the username to the socket
         socket.username = req.session.username;
 
         next();
@@ -124,8 +108,6 @@ app.use(cors({
     origin: [process.env.FRONTEND_URL, 'https://github.com'],
     optionsSuccessStatus: 200,
     credentials: true,
-    // methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    // allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.options('*', cors());
 
@@ -141,21 +123,10 @@ const existingPending = await UserFriendsPending.findOne({
     'pendingRequests.from': 'delun.sun@mail.utoronto.ca',
     'pendingRequests.status': 'pending'
 });
-/*
-if (!existingPending){
-    const newPending = new UserFriendsPending({
-        user: 'delun.alan.sun@gmail.com',
-        pendingRequests: [{
-            from: 'delun.sun@mail.utoronto.ca',
-            status: 'pending'
-        }]
-    });
-    await newPending.save();
-}
-*/
+
 app.use(sessionMiddleware);
 
-// app.use(`/oauth`, oauth);
+
 app.use(`/request`, request);
 app.use(passport.initialize());
 app.use(passport.session());
@@ -168,7 +139,7 @@ app.use(function (req, res, next) {
 });
 
 const isAuthenticated = function (req, res, next) {
-    // console.log("Session data:", req.session);
+
     if (!req.session.username) return res.status(401).end("access denied");
     next();
 };
@@ -252,28 +223,24 @@ app.post("/api/auth/register", checkEmail, async function (req, res) {
     }
 
     try {
-        // Using await with findOne, and removing the callback
+        
         const verification = await VerificationModel.findOne({email: email, code: code});
         if (!verification) {
             res.status(400).send("Invalid verification code");
             return;
         }
 
-        // Delete the verification code once it is verified
         await verification.deleteOne();
 
-        // Check if the user already exists
         const existingUser = await UserModel.findOne({email: email});
         if (existingUser) {
             res.status(400).send("Email already registered");
             return;
         }
 
-        // Generate a salt and hash the password
         const salt = await genSalt(10);
         const hashedPassword = await hash(password, salt);
 
-        // Create a new user
         await UserModel.create({email: email, password: hashedPassword});
         req.session.username = email;
         const userFriendInitialize = await UserFriends.create({user: email, friends: []});
@@ -296,24 +263,19 @@ app.post("/api/auth/ResetPassword", checkEmail, async function (req, res) {
     }
 
     try {
-        // Using await with findOne, and removing the callback
         const verification = await VerificationModel.findOne({email: email, code: code});
         if (!verification) {
             res.status(400).send("Invalid verification code");
             return;
         }
 
-        // Delete the verification code once it is verified
         await verification.deleteOne();
 
-        // Check if the user already exists
         const existingUser = await UserModel.findOne({email: email});
         if (existingUser) {
-            // Generate a salt and hash the password
             const salt = await genSalt(10);
             const hashedPassword = await hash(password, salt);
 
-            // Create a new user
             await UserModel.updateOne({email: email, password: hashedPassword});
             res.status(200).send("Password updated");
         }
@@ -330,7 +292,6 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
     const password = req.body.password;
 
     try {
-        // Use await with findOne and remove the callback
         const user = await UserModel.findOne({email: email});
         if (!user) {
             res.status(400).send("Incorrect password or email");
@@ -343,18 +304,7 @@ app.post("/api/auth/signin", checkEmail, async function (req, res) {
             return;
         }
 
-        // Set session and cookie if authentication is successful
         req.session.username = email;
-        // res.setHeader(
-        //     "Set-Cookie",
-        //     serialize("username", email, {
-        //         path: "/",
-        //         maxAge: 60 * 60 * 24 * 7,
-        //         httpOnly: false,
-        //         secure: true,
-        //         sameSite: "none",
-        //     })
-        // );
         await UserModel.updateOne({email: email}, {status: "online"});
         res.status(200).send("Signin successful");
     } catch (error) {
@@ -448,7 +398,7 @@ app.post('/api/stock/sell', isAuthenticated, async (req, res) => {
         const sellPrice = await new Promise((resolve, reject) => {
                 finnHubClient.quote(symbol, (error, data) => {
                     if (error) return reject('Failed to retrieve stock price');
-                    resolve(data.c); // 'c' is the current price
+                    resolve(data.c); 
                 });
             }
         );
@@ -536,7 +486,6 @@ app.delete('/api/stock/favourites/:symbol', isAuthenticated, async (req, res) =>
     }
 
     try {
-        // Ensure username is available
         const user = req.username;
         if (!user) {
             return res.status(401).json({error: 'Unauthorized request'});
@@ -552,11 +501,9 @@ app.delete('/api/stock/favourites/:symbol', isAuthenticated, async (req, res) =>
             return res.status(400).json({error: 'Stock not in favourites'});
         }
 
-        // Remove user from the subscription list
         favouriteStock.subscriptionUsers = favouriteStock.subscriptionUsers.filter((u) => u !== user);
         await favouriteStock.save();
 
-        // Return the deleted stock code in the response
         res.status(200).json({message: 'Removed from favourites successfully', stockCode: symbol});
     } catch (error) {
         console.error('Error removing from favourites:', error);
@@ -569,9 +516,6 @@ app.get('/api/stock/favourites', isAuthenticated, async (req, res) => {
     try {
         const user = req.username;
         const favouriteStocks = await FavouriteStock.find({subscriptionUsers: user});
-        if (!favouriteStocks.length) {
-            return res.status(404).json({error: 'No favourite stocks found'});
-        }
         res.status(200).json({data: favouriteStocks});
     } catch (error) {
         console.error('Error fetching favourite stocks:', error);
@@ -623,7 +567,7 @@ const fetchStockPrice = async (symbol) => {
                 console.error(`Invalid data received for ${symbol}:`, data);
                 return reject(new Error(`Invalid data for symbol: ${symbol}`));
             }
-            resolve(data.c); // 'c' represents the current price
+            resolve(data.c); 
         });
     });
 };
@@ -723,7 +667,6 @@ app.get('/api/getUserStocks/', isAuthenticated, async (req, res) => {
         }
 
         const userStocks = await StockForUsers.find({user: userId});
-        // console.log("User stocks:", userStocks);
 
         if (!userStocks.length) {
             return res.status(404).json({error: 'No stocks found for this user.'});
@@ -792,8 +735,8 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
         }
 
         const options = {
-            period1: Math.floor(new Date(period1).getTime() / 1000), // Convert to UNIX timestamp
-            period2: Math.floor(now.getTime() / 1000),              // Convert to UNIX timestamp
+            period1: Math.floor(new Date(period1).getTime() / 1000), 
+            period2: Math.floor(now.getTime() / 1000),             
             interval: interval,
         };
 
@@ -826,18 +769,18 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
             friendsData = await UserFriends.create({ user: username, friends: [] });
         }
 
-        // Find corresponding user details for each friend
+       
         const friendEmails = friendsData.friends;
         const friendDetails = await UserModel.find(
             {email: {$in: friendEmails}},
-            'email userName avatar status' // Only fetch these fields
+            'email userName avatar status' 
         );
 
-        // Sort friends by status: online first, then offline
+       
         friendDetails.sort((a, b) => {
-            if (a.status === 'online' && b.status === 'offline') return -1; // a comes first
-            if (a.status === 'offline' && b.status === 'online') return 1; // b comes first
-            return 0; // maintain original order if statuses are equal
+            if (a.status === 'online' && b.status === 'offline') return -1;
+            if (a.status === 'offline' && b.status === 'online') return 1; 
+            return 0; 
         });
 
         res.status(200).json({data: friendDetails});
@@ -846,7 +789,7 @@ app.get('/api/friends', isAuthenticated, async (req, res) => {
         res.status(500).json({error: 'Internal server error'});
     }
 });
-// index.mjs (continued)
+
 
 // Get Pending Friend Requests
 app.get('/api/friends/pending', isAuthenticated, async (req, res) => {
@@ -932,11 +875,11 @@ app.post('/api/friends/accept', isAuthenticated, async (req, res) => {
             return res.status(404).json({ error: 'No pending friend request from this user.' });
         }
 
-        // Update the request status to 'accepted'
+        
         pending.pendingRequests[requestIndex].status = 'accepted';
         await pending.save();
 
-        // Add each user to the other's friends list
+        
         const [fromUserFriends, toUserFriends] = await Promise.all([
             UserFriends.findOneAndUpdate(
                 { user: fromUsername },
@@ -950,7 +893,7 @@ app.post('/api/friends/accept', isAuthenticated, async (req, res) => {
             )
         ]);
 
-        // Emit real-time notifications to both users
+        
         io.to(fromUsername).emit('friendRequestAccepted', {
             user: toUsername,
             userName: toUsername
@@ -979,7 +922,7 @@ app.post('/api/friends/reject', isAuthenticated, async (req, res) => {
     const toUsername = req.session.username;
 
     try {
-        // Find the pending request
+        
         const pending = await UserFriendsPending.findOne({ user: toUsername });
         if (!pending) {
             return res.status(404).json({ error: 'No pending friend requests found.' });
@@ -991,11 +934,11 @@ app.post('/api/friends/reject', isAuthenticated, async (req, res) => {
             return res.status(404).json({ error: 'No pending friend request from this user.' });
         }
 
-        // Update the request status to 'rejected'
+       
         pending.pendingRequests[requestIndex].status = 'rejected';
         await pending.save();
 
-        // Emit real-time notification to the requester
+       
         io.to(fromUsername).emit('friendRequestRejected', {
             user: toUsername,
             userName: toUsername
@@ -1064,14 +1007,14 @@ app.get('/api/users/search', isAuthenticated, async (req, res) => {
         return res.status(400).json({error: 'This is yourself!'});
     }
     try {
-        // Search by username or email (case-insensitive)
+        
         const regex = new RegExp(query, 'i');
         const users = await UserModel.find({
             $or: [
                 { userName: { $regex: regex } },
                 { email: { $regex: regex } }
             ],
-            userName: { $ne: req.session.username } // Exclude self
+            userName: { $ne: req.session.username } 
         }).select('userName email');
 
         const loggedInUserPending = await UserFriendsPending.findOne({ user: req.session.username });
@@ -1095,13 +1038,13 @@ app.get('/api/users/search', isAuthenticated, async (req, res) => {
 // GET /api/ranking
 app.get('/api/ranking', isAuthenticated, async (req, res) => {
     try {
-        // Fetch all users
+       
         const users = await UserModel.find({}, 'email userName account').lean();
 
-        // Fetch all users' stocks
+       
         const stocks = await StockForUsers.find({}, 'user stockCode volume').lean();
 
-        // Group stocks by user
+        
         const userStocksMap = {};
         stocks.forEach(stock => {
             const user = stock.user; // Username
@@ -1110,19 +1053,19 @@ app.get('/api/ranking', isAuthenticated, async (req, res) => {
             }
             userStocksMap[user].push(stock);
         });
-        //console.log(userStocksMap);
-        // Collect unique stock symbols
+       
+        
         const uniqueSymbols = Array.from(new Set(stocks.map(stock => stock.stockCode)));
-        // Fetch current prices for all unique symbols in parallel using fetchStockPrice
+        
         const pricePromises = uniqueSymbols.map(symbol => fetchStockPrice(symbol));
         const prices = await Promise.all(pricePromises);
-        //console.log(prices);
+       
         const symbolPriceMap = {};
         uniqueSymbols.forEach((symbol, index) => {
             symbolPriceMap[symbol] = prices[index];
         });
-        //console.log(symbolPriceMap);
-        // Calculate total assets for each user
+       
+       
         const userAssets = users.map(user => {
             const username = user.userName;
             const account = user.account;
@@ -1141,7 +1084,7 @@ app.get('/api/ranking', isAuthenticated, async (req, res) => {
             };
         });
 
-        // Sort users by totalAsset descending
+        
         userAssets.sort((a, b) => b.totalAsset - a.totalAsset);
 
         res.status(200).json({ ranking: userAssets });

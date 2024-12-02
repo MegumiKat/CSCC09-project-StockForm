@@ -61,10 +61,11 @@ router.get('/github', passport.authenticate('github'));
 router.get(
     '/github/callback',
     passport.authenticate('github', { failureRedirect: '/login' }),
-    (req, res) => {
+    async(req, res) => {
         if (req.user) {
             // Store the user's email in the session
             req.session.username = req.user.email;
+            await UserModel.updateOne({email: req.user.email}, {status: "online"});
 
             // Redirect to the frontend after successful login
             res.redirect('https://stockformfront.ryangptweb.com');
