@@ -79,14 +79,37 @@ const router = express.Router();
 router.get('/github', passport.authenticate('github'));
 
 
+// router.get(
+//     '/github/callback',
+//     passport.authenticate('github', {
+//         failureRedirect: '/login',
+//         successRedirect: 'https://stockformfrontend.ryangptweb.com',
+//     }),
+//     (req, res) => {
+//         res.redirect('https://stockformfrontend.ryangptweb.com');
+//     }
+// );
+
 router.get(
     '/github/callback',
-    passport.authenticate('github', {
-        failureRedirect: '/login',
-        successRedirect: '/',
-    }),
+    passport.authenticate('github', { failureRedirect: '/login' }),
     (req, res) => {
-        res.redirect('/');
+        if (req.user) {
+            req.session.username = req.user.email;
+
+            res.status(200).json({
+                isAuthenticated: true,
+                user: {
+                    id: req.user._id,
+                    githubId: req.user.githubId,
+                    userName: req.user.userName,
+                    avatar: req.user.avatar,
+                    email: req.user.email,
+                },
+            });
+        } else {
+            res.status(401).json({ isAuthenticated: false, message: 'Authentication failed' });
+        }
     }
 );
 

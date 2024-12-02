@@ -31,8 +31,32 @@ export function Login({setIsAuthenticated}) {
     const [errorMessage, setErrorMessage] = useState("");
     // const git_url = process.env.GIT_URL;
 
-    const handleLogin = () => {
-        window.location.href = `https://stockformbackend.ryangptweb.com/oauth/github/callback`;
+    // const handleLogin = () => {
+    //     window.location.href = `https://stockformbackend.ryangptweb.com/oauth/github/callback`;
+    // };
+
+    const handleLogin = async () => {
+        try {
+            window.location.href = `https://stockformbackend.ryangptweb.com/oauth/github`;
+
+            const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/github/callback`, {
+                credentials: 'include',
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setIsAuthenticated(data.isAuthenticated);
+
+                sessionStorage.setItem('isAuthenticated', JSON.stringify(data.isAuthenticated));
+                sessionStorage.setItem('user', JSON.stringify(data.user));
+
+                router.push('/');
+            } else {
+                console.error('Authentication failed:', response.statusText);
+            }
+        } catch (error) {
+            console.error('Error during GitHub login:', error);
+        }
     };
 
     const handleSignIn = useCallback(async () => {
