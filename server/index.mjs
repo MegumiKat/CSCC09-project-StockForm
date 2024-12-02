@@ -1124,7 +1124,7 @@ app.get('/api/ranking', isAuthenticated, async (req, res) => {
         //console.log(symbolPriceMap);
         // Calculate total assets for each user
         const userAssets = users.map(user => {
-            const username = user.email;
+            const username = user.userName;
             const account = user.account;
             const userStocks = userStocksMap[username] || [];
             let stocksTotal = 0;
