@@ -1,32 +1,7 @@
-import express  from "express";
+import express from "express";
 import dotenv from "dotenv";
 dotenv.config();
 import UserModel from '../Model/User.mjs';
-import {OAuth2Client} from "google-auth-library";
-
-async function getUserData(access_token){
-    const response = await fetch(`http://www.googleapis.com/oauth2/v3/userinfo?access_token=${access_token}`);
-    const data = await response.json();
-    console.log('data',data);
-}
-
-/* GET home page. */
-// router.get('/', async function(req, res, next) {
-//     const code = req.query.code;
-//     try{
-//      const redirectUrl = 'http://localhost:3000';
-//      const oAuth2Client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID,
-//             process.env.GOOGLE_CLIENT_SECRET, redirectUrl);
-//      const res = await oAuth2Client.getToken(code);
-//      await oAuth2Client.setCredentials(res.tokens);
-//      console.log('Tokens acquired');
-//      const user = oAuth2Client.credentials;
-//      console.log('user', user);
-//      await getUserData(user.access_token);
-//     }catch (err){
-//         console.log('Error with signing in with Google',err);
-//     }
-// });
 
 import passport from 'passport';
 import { Strategy as GitHubStrategy } from 'passport-github';
@@ -40,7 +15,10 @@ passport.use(
         },
         async (accessToken, refreshToken, profile, done) => {
             try {
+                // Find existing user by GitHub ID
                 let user = await UserModel.findOne({ githubId: profile.id });
+
+                // If user doesn't exist, create a new one
                 if (!user) {
                     user = await UserModel.create({
                         githubId: profile.id,
@@ -49,8 +27,8 @@ passport.use(
                         email: profile.emails?.[0]?.value || `user_${profile.id}@github.com`,
                         password: null,
                     });
-
                 }
+
                 return done(null, user);
             } catch (error) {
                 return done(error);
@@ -59,12 +37,12 @@ passport.use(
     )
 );
 
-
+// Serialize user into the session
 passport.serializeUser((user, done) => {
     done(null, user.id);
 });
 
-
+// Deserialize user from the session
 passport.deserializeUser(async (id, done) => {
     try {
         const user = await UserModel.findById(id);
@@ -76,41 +54,43 @@ passport.deserializeUser(async (id, done) => {
 
 const router = express.Router();
 
+// Route to initiate GitHub login
 router.get('/github', passport.authenticate('github'));
 
-
-// router.get(
-//     '/github/callback',
-//     passport.authenticate('github', {
-//         failureRedirect: '/login',
-//         successRedirect: 'https://stockformfrontend.ryangptweb.com',
-//     }),
-//     (req, res) => {
-//         res.redirect('https://stockformfrontend.ryangptweb.com');
-//     }
-// );
-
+// GitHub callback route
 router.get(
     '/github/callback',
     passport.authenticate('github', { failureRedirect: '/login' }),
     (req, res) => {
         if (req.user) {
+            // Store the user's email in the session
             req.session.username = req.user.email;
 
-            res.status(200).json({
-                isAuthenticated: true,
-                user: {
-                    id: req.user._id,
-                    githubId: req.user.githubId,
-                    userName: req.user.userName,
-                    avatar: req.user.avatar,
-                    email: req.user.email,
-                },
-            });
+            // Redirect to the frontend after successful login
+            res.redirect('https://stockformfrontend.ryangptweb.com/login');
         } else {
-            res.status(401).json({ isAuthenticated: false, message: 'Authentication failed' });
+            // Handle failure case
+            res.redirect('/login');
         }
     }
 );
+
+// Endpoint to check authentication status
+router.get('/auth/status', (req, res) => {
+    if (req.isAuthenticated()) {
+        res.status(200).json({
+            isAuthenticated: true,
+            user: {
+                id: req.user._id,
+                githubId: req.user.githubId,
+                userName: req.user.userName,
+                avatar: req.user.avatar,
+                email: req.user.email,
+            },
+        });
+    } else {
+        res.status(401).json({ isAuthenticated: false, message: 'User not authenticated' });
+    }
+});
 
 export default router;
