@@ -233,9 +233,9 @@ export function Signup({ setIsAuthenticated }) {
                 </Typography>
             </Divider>
 
-            <Box className="register-social-icons">
-                <IconButton color="inherit">
-                    <Iconify icon="logos:google-icon" />
+            <Box className="login-social-icons">
+                <IconButton color="inherit" onClick={handleLogin}>
+                    <Iconify icon="eva:github-fill"/>
                 </IconButton>
             </Box>
         </div>

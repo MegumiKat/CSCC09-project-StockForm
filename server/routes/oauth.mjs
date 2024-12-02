@@ -49,6 +49,7 @@ passport.use(
                         email: profile.emails?.[0]?.value || `user_${profile.id}@github.com`,
                         password: null,
                     });
+
                 }
                 return done(null, user);
             } catch (error) {
