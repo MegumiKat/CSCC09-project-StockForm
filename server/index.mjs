@@ -880,9 +880,9 @@ app.post('/api/friends/request', isAuthenticated, async (req, res) => {
             return res.status(400).json({ error: 'You are already friends with this user.' });
         }
         const targetPending = await UserFriendsPending.findOne({ user: toUserName });
-        //if (targetPending && targetPending.pendingRequests.some(req => req.from === fromUserName)) {
-            //return res.status(400).json({ error: 'Friend request already sent.' });
-        //}
+        if (targetPending && targetPending.pendingRequests.some(req => req.from === fromUserName)) {
+            return res.status(400).json({ error: 'Friend request already sent.' });
+        }
         if (!targetPending) {
             const newPending = new UserFriendsPending({
                 user: toUserName,
@@ -1059,7 +1059,10 @@ app.get('/api/users/search', isAuthenticated, async (req, res) => {
     if (!query) {
         return res.status(400).json({ error: 'Query parameter is required.' });
     }
-
+    const fromUserName = req.session.username;
+    if (fromUserName == query){
+        return res.status(400).json({error: 'This is yourself!'});
+    }
     try {
         // Search by username or email (case-insensitive)
         const regex = new RegExp(query, 'i');
