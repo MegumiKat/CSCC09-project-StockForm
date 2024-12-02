@@ -37,7 +37,7 @@ export function Login({setIsAuthenticated}) {
 
     const handleLogin = async () => {
         try {
-            window.location.href = `https://stockformbackend.ryangptweb.com/oauth/github`;
+            window.location.href = `https://stockformback.ryangptweb.com/oauth/github`;
         } catch (error) {
             console.error('Error during GitHub login:', error);
         }

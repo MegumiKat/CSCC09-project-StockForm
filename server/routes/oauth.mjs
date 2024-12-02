@@ -67,7 +67,7 @@ router.get(
             req.session.username = req.user.email;
 
             // Redirect to the frontend after successful login
-            res.redirect('https://stockformfrontend.ryangptweb.com/login');
+            res.redirect('https://stockformfront.ryangptweb.com/login');
         } else {
             // Handle failure case
             res.redirect('/login');
