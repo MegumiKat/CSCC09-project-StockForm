@@ -1,5 +1,5 @@
 import express from 'express';
-import {createServer} from 'https';
+import {createServer} from 'http';
 import {Server} from 'socket.io';
 import session from 'express-session';
 import mongoose from 'mongoose';
@@ -43,20 +43,20 @@ finnHub_api_key.apiKey = process.env.FINNHUB_API_KEY;
 const finnHubClient = new finnhub.DefaultApi();
 app.use(express.json());
 
-const privateKey = fs.readFileSync('./localhost+2-key.pem', 'utf8');
-const certificate = fs.readFileSync('./localhost+2.pem', 'utf8');
+// const privateKey = fs.readFileSync('./localhost+2-key.pem', 'utf8');
+// const certificate = fs.readFileSync('./localhost+2.pem', 'utf8');
 
 // const privateKey = readFileSync('server.key');
 // const certificate = readFileSync('server.crt');
-const config = {
-    key: privateKey,
-    cert: certificate
-};
+// const config = {
+//     key: privateKey,
+//     cert: certificate
+// };
 
 
-// const server = createServer(config, app);
+const server = createServer(app);
 
-const server = https.createServer({ key: privateKey, cert: certificate }, app);
+// const server = https.createServer(app);
 // const server = app.listen(PORT, () => {
 //     console.log(`HTTP server running at http://localhost:${PORT}`);
 // });
@@ -67,7 +67,7 @@ const sessionMiddleware = session({
     saveUninitialized: true,
     cookie: {
         httpOnly: true,
-        secure: true,
+        secure: false,
         maxAge: 3600000,
         sameSite: 'lax',
     },
@@ -820,10 +820,10 @@ app.get('/api/stocks/history/:symbol', isAuthenticated, async (req, res) => {
 app.get('/api/friends', isAuthenticated, async (req, res) => {
     try {
         const username = req.session.username;
-        const friendsData = await UserFriends.findOne({user: username});
+        let friendsData = await UserFriends.findOne({user: username});
 
         if (!friendsData) {
-            return res.status(404).json({error: 'Friends not found'});
+            friendsData = await UserFriends.create({ user: username, friends: [] });
         }
 
         // Find corresponding user details for each friend
