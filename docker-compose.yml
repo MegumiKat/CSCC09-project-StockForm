@@ -1,4 +1,4 @@
-version: "2"
+version: "3.8"
 
 services:
   # nginx reverse proxy
@@ -14,12 +14,16 @@ services:
       - ./certs:/etc/nginx/certs
       - ./vhost:/etc/nginx/vhost.d
       - ./html:/usr/share/nginx/html
+    networks:
+      - proxy-network
 
   # reverse proxy let's encrypt companion
   nginx-proxy-acme:
     image: nginxproxy/acme-companion
     container_name: nginx-proxy-acme
     restart: always
+    depends_on:
+      - nginx-proxy
     volumes_from:
       - nginx-proxy
     volumes:
@@ -27,26 +31,35 @@ services:
       - ./acme:/etc/acme.sh
     environment:
       - DEFAULT_EMAIL=zhanglianhao2003@outlook.com
+    networks:
+      - proxy-network
 
   # React frontend
   frontend:
     image: frontend
     container_name: frontend
     restart: always
-    # certificate information for let's encrypt
     environment:
       - VIRTUAL_HOST=c09stockform.ryangptweb.com
       - LETSENCRYPT_HOST=c09stockform.ryangptweb.com
+      - VIRTUAL_PORT=3000 # Replace with your frontend port if different
+    networks:
+      - proxy-network
 
-  # react backend
+  # React backend
   backend:
     image: backend
     container_name: backend
     restart: always
     volumes:
-      # volume for the database (persistence)
       - ./db:/app/db
-    # certificate information for let's encrypt
     environment:
       - VIRTUAL_HOST=api.c09stockform.ryangptweb.com
       - LETSENCRYPT_HOST=api.c09stockform.ryangptweb.com
+      - VIRTUAL_PORT=5001 # Replace with your backend port if different
+    networks:
+      - proxy-network
+
+networks:
+  proxy-network:
+    driver: bridge
