@@ -668,10 +668,6 @@ app.get('/api/getUserStocks/', isAuthenticated, async (req, res) => {
 
         const userStocks = await StockForUsers.find({user: userId});
 
-        if (!userStocks.length) {
-            return res.status(404).json({error: 'No stocks found for this user.'});
-        }
-
         return res.status(200).json({data: userStocks});
     } catch (error) {
         console.error('Error fetching user stocks:', error);
