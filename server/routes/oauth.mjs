@@ -90,7 +90,7 @@ router.get('/auth/status', (req, res) => {
             },
         });
     } else {
-        res.status(401).json({ isAuthenticated: false, message: 'User not authenticated' });
+        res.status(200).json({ isAuthenticated: false, message: 'User not authenticated' });
     }
 });
 

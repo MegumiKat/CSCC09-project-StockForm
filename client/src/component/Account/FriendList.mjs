@@ -28,7 +28,7 @@ const FriendList = () => {
 
         // Listen for real-time status updates
         socket.on("user_status", ({ username, status }) => {
-            console.log("Real-time status update received:", { username, status });
+            // console.log("Real-time status update received:", { username, status });
             setStatuses((prevStatuses) => ({
                 ...prevStatuses,
                 [username]: status,

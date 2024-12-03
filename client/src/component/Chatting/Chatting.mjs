@@ -27,12 +27,12 @@ const Chatting = ({ currentUser, friend }) => {
         fetchMessages();
 
         const handleReceiveMessage = (message) => {
-            console.log('Received message:', message);
+            // console.log('Received message:', message);
             if (
                 message.sender === friend.email || message.sender === currentUser.email
             ) {
                 setMessages((prev) => [...prev, message]);
-                console.log('Message added to chat window:', message);
+                // console.log('Message added to chat window:', message);
             }
         };
 

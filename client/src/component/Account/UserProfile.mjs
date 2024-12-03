@@ -74,7 +74,7 @@ const UserProfile = () => {
                 { userName: formData.userName, avatarUrl },
                 { withCredentials: true }
             );
-            console.log("1");
+            // console.log("1");
 
             setUser(response.data.data);
             setEditing(false);

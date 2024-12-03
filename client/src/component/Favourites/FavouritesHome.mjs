@@ -18,7 +18,7 @@ function FavouriteHome() {
         async function fetchStocks() {
             try {
                 const response = await axios.get(`${API_BASE_URL}/stock/favourites`, { withCredentials: true });
-                console.log("Fetched stocks:", response.data.data);
+                // console.log("Fetched stocks:", response.data.data);
                 setStocks(response.data.data);
             } catch (error) {
                 console.error('Error fetching stocks:', error);

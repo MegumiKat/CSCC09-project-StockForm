@@ -49,7 +49,7 @@ const SearchUser = () => {
                 { toUserName: searchResult.email }, 
                 { withCredentials: true }
             );        
-            console.log(response);
+            // console.log(response);
             window.alert('Request send!');
             setRequestStatus('Friend request sent successfully.');
             toast.success('Friend request sent successfully.');

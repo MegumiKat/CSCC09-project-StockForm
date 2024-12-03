@@ -23,42 +23,6 @@ const StockTrade = ({ symbol }) => {
 
         initialPrice();
 
-        // WebSocket initialization
-        
-
-        // Establish WebSocket connection to the backend
-        // const wsUrl = `${API_WS_URL}/ws/stock/?symbol=${symbol}`; // Replace with your backend domain
-        // wsRef.current = new WebSocket(wsUrl);
-
-        // wsRef.current.onopen = () => {
-        //     console.log(`WebSocket connection opened for ${symbol}`);
-        // };
-
-        // wsRef.current.onmessage = (event) => {
-        //     const data = JSON.parse(event.data);
-        //     if (data.price) {
-        //         setPrice(data.price);
-        //     } else if (data.error) {
-        //         setError(data.error);
-        //     }
-        // };
-
-        // wsRef.current.onerror = (error) => {
-        //     console.error('WebSocket error:', error);
-        //     setError('WebSocket connection error');
-        // };
-
-        // wsRef.current.onclose = () => {
-        //     console.log(`WebSocket connection closed for ${symbol}`);
-        // };
-
-        // // Cleanup WebSocket connection on component unmount or symbol change
-        // return () => {
-        //     if (wsRef.current) {
-        //         wsRef.current.close();
-        //         console.log(`WebSocket connection closed for ${symbol}`);
-        //     }
-        // };
     }, [symbol]); // Effect re-runs when `symbol` changes
 
     return (

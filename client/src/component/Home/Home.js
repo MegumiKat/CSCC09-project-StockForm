@@ -27,7 +27,7 @@ function Home() {
                 const latestNews = response.data
                     .sort((a, b) => new Date(b.datetime) - new Date(a.datetime))
                     .slice(0, 5);
-                console.log('Latest News:', latestNews);
+                // console.log('Latest News:', latestNews);
                 setNews(latestNews);
             } catch (error) {
                 console.error('Error fetching news:', error);

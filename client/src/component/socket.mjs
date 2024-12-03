@@ -8,7 +8,7 @@ let socket = null;
  */
 export const connectSocket = (baseUrl) => {
     if (!socket) {
-        console.log("Connecting to Socket.IO server at:", baseUrl);
+        // console.log("Connecting to Socket.IO server at:", baseUrl);
         
         // Restore token or session ID from storage if available
         const sessionId = sessionStorage.getItem("socketSessionId");
@@ -23,16 +23,16 @@ export const connectSocket = (baseUrl) => {
 
         // Save session ID when connected
         socket.on("connect", () => {
-            console.log("Socket connected:", socket.id);
+            // console.log("Socket connected:", socket.id);
             sessionStorage.setItem("socketSessionId", socket.id); // Save the session ID
         });
 
-        socket.on("connect_error", (err) => {
-            console.error("Socket connection error:", err.message);
-        });
+        // socket.on("connect_error", (err) => {
+        //     console.error("Socket connection error:", err.message);
+        // });
 
         socket.on("disconnect", () => {
-            console.log("Socket disconnected.");
+            // console.log("Socket disconnected.");
             sessionStorage.removeItem("socketSessionId"); // Remove session ID on disconnect
         });
     }
@@ -56,7 +56,7 @@ export const getSocket = () => {
 export const disconnectSocket = () => {
     if (socket) {
         socket.disconnect();
-        console.log("Socket disconnected.");
+        // console.log("Socket disconnected.");
         socket = null;
         sessionStorage.removeItem("socketSessionId"); // Clean up session ID
     }

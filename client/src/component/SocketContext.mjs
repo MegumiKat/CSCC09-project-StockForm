@@ -21,7 +21,7 @@ export const SocketProvider = ({ children }) => {
         return () => {
             if (socket) {
                 socket.disconnect(); // Clean up on unmount
-                console.log("Socket disconnected on unmount.");
+                // console.log("Socket disconnected on unmount.");
             }
         };
     }, []);

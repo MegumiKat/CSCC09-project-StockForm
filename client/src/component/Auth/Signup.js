@@ -79,7 +79,7 @@ export function Signup({ setIsAuthenticated }) {
 
         try {
             await axios.post(`${API_BASE_URL}/auth/get-code`, { email });
-            console.log("Verification code sent!");
+            // console.log("Verification code sent!");
         } catch (error) {
             setErrorMessage(error.response?.data?.message || "GetCode failed. Please try again.");
             console.error("Failed to send verification code:", error);
