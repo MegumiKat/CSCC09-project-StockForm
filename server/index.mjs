@@ -1065,7 +1065,7 @@ app.get('/api/ranking', isAuthenticated, async (req, res) => {
         const userAssets = users.map(user => {
             const username = user.userName;
             const account = user.account;
-            const userStocks = userStocksMap[username] || [];
+            const userStocks = userStocksMap[user.email] || [];
             let stocksTotal = 0;
             userStocks.forEach(stock => {
                 console.log(stock);
